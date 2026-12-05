@@ -13,6 +13,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cinzel:wght@600;700&display=swap');
@@ -213,18 +214,38 @@
       <div id="classroom-panel" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="text-xs text-amber-300 font-semibold">Ms-Academia DERS EKRANI</div>
-            <h3 id="classroom-lesson-title" class="text-lg font-extrabold"></h3>
+            <div class="flex items-center gap-2 text-xs text-amber-300 font-semibold">
+              <span>Ms-Academia DERS EKRANI</span>
+              <span id="classroom-lesson-counter" class="px-2 py-0.5 rounded bg-white/10 text-white"></span>
+            </div>
+            <h3 id="classroom-lesson-title" class="text-lg font-extrabold mt-0.5"></h3>
           </div>
-          <button onclick="closeClassroom()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">
-            <i class="fa-solid fa-xmark mr-1"></i>Kursa Dön
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="btn-prev-lesson" onclick="goToAdjacentLesson(-1)"
+              class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+              <i class="fa-solid fa-chevron-left mr-1"></i>Önceki Ders
+            </button>
+            <button id="btn-next-lesson" onclick="goToAdjacentLesson(1)"
+              class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+              Sonraki Ders<i class="fa-solid fa-chevron-right ml-1"></i>
+            </button>
+            <button onclick="closeClassroom()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-xmark mr-1"></i>Kursa Dön
+            </button>
+          </div>
         </div>
 
         <div class="p-5 sm:p-6 space-y-6">
-          <div id="classroom-video-box" class="hidden">
-            <div class="text-xs font-bold text-slate-500 uppercase mb-2">Ders Videosu</div>
-            <div id="classroom-video-container" class="rounded-xl overflow-hidden bg-black aspect-video max-w-4xl"></div>
+          <div id="classroom-video-box" class="hidden space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-500 uppercase">Ders Videosu (İleri Sarma Kapalı)</div>
+              <div id="video-watch-status" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                Video sonuna kadar izlenmelidir
+              </div>
+            </div>
+            <div id="classroom-video-container" class="rounded-xl overflow-hidden bg-black aspect-video max-w-4xl">
+              <div id="yt-player-target" class="w-full h-full"></div>
+            </div>
           </div>
 
           <div>
@@ -234,7 +255,8 @@
 
           <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200">
             <div id="classroom-quota-info" class="text-xs text-slate-600 font-medium"></div>
-            <button id="btn-complete-lesson" onclick="completeCurrentLesson()" class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white font-bold text-sm transition">
+            <button id="btn-complete-lesson" onclick="completeCurrentLesson()" disabled
+              class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 disabled:text-slate-600 text-white font-bold text-sm transition">
               <i class="fa-solid fa-check-circle mr-1.5"></i>Dersi Tamamlandı Olarak İşaretle
             </button>
           </div>
@@ -367,7 +389,7 @@
         <!-- DERS EKLEME -->
         <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
           <h3 class="font-extrabold text-slate-900 text-base border-b border-slate-200 pb-2">
-            <i class="fa-solid fa-video mr-1.5 text-blue-800"></i>Kursa Ders Ekle (Video + Metin)
+            <i class="fa-solid fa-video mr-1.5 text-blue-800"></i>Kursa Ders Ekle (YouTube + Metin)
           </h3>
           <form onsubmit="createLesson(event)" class="space-y-3">
             <div>
@@ -387,7 +409,7 @@
               </div>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Video Linki (YouTube / MP4 - İsteğe bağlı)</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">YouTube Video Linki (İsteğe bağlı)</label>
               <input id="adm-lesson-video" type="url" placeholder="https://youtu.be/..."
                 class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
@@ -637,7 +659,7 @@
   </div>
 
   <script>
-    // 1. SUPABASE AYARLARI
+// 1. SUPABASE AYARLARI
     const DEFAULT_SB_URL = 'https://voithsrtzjswezbbxody.supabase.co';
     const DEFAULT_SB_KEY = 'sb_publishable_a9dPbvFPYlB6mqFV5dq0ZQ_YuO-wkHP';
     // 2. YÖNETİCİ ŞİFRESİ
@@ -658,6 +680,189 @@
     let currentProgress = null;
     let adminUnlocked = sessionStorage.getItem('msa_admin_ok') === '1';
     let student = JSON.parse(localStorage.getItem('msa_student') || 'null');
+
+    // YOUTUBE İLERİ SARMA ENGELİ & BİTİŞ KONTROLÜ DEĞİŞKENLERİ
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let pendingYtVideoId = null;
+    let ytMonitorTimer = null;
+    let maxWatchedSec = 0;
+    let videoFinished = false;
+    let currentLessonAlreadyDone = false;
+    let currentQuotaLeft = 0;
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiReady = true;
+      if (pendingYtVideoId) {
+        mountYouTubePlayer(pendingYtVideoId);
+        pendingYtVideoId = null;
+      }
+    };
+
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const match = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      return match ? match[1] : null;
+    }
+
+    function clearYouTubeMonitor() {
+      if (ytMonitorTimer) {
+        clearInterval(ytMonitorTimer);
+        ytMonitorTimer = null;
+      }
+    }
+
+    function destroyYouTubePlayer() {
+      clearYouTubeMonitor();
+      if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+        try { ytPlayer.destroy(); } catch (_) {}
+      }
+      ytPlayer = null;
+      pendingYtVideoId = null;
+      const container = document.getElementById('classroom-video-container');
+      if (container) {
+        container.innerHTML = '<div id="yt-player-target" class="w-full h-full"></div>';
+      }
+    }
+
+    function updateCompleteButtonState() {
+      const btn = document.getElementById('btn-complete-lesson');
+      const statusBadge = document.getElementById('video-watch-status');
+      if (!btn) return;
+
+      if (currentLessonAlreadyDone) {
+        btn.disabled = true;
+        btn.className = 'px-5 py-3 rounded-xl bg-slate-300 text-slate-600 font-bold text-sm transition';
+        btn.textContent = 'Bu Ders Tamamlandı';
+        if (statusBadge) {
+          statusBadge.textContent = 'Tamamlandı';
+          statusBadge.className = 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full';
+        }
+        return;
+      }
+
+      if (currentQuotaLeft <= 0) {
+        btn.disabled = true;
+        btn.className = 'px-5 py-3 rounded-xl bg-slate-300 text-slate-600 font-bold text-sm transition';
+        btn.textContent = 'Günlük Ders Limitine Ulaşıldı (Yarın Açılır)';
+        return;
+      }
+
+      if (!videoFinished) {
+        btn.disabled = true;
+        btn.className = 'px-5 py-3 rounded-xl bg-slate-300 text-slate-600 font-bold text-sm transition';
+        btn.innerHTML = '<i class="fa-solid fa-lock mr-1.5"></i>Videoyu Tam İzleyin';
+        if (statusBadge) {
+          statusBadge.textContent = 'Video bitince düğme otomatik açılır';
+          statusBadge.className = 'text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full';
+        }
+      } else {
+        btn.disabled = false;
+        btn.className = 'px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 ring-4 ring-emerald-200 text-white font-bold text-sm transition';
+        btn.innerHTML = '<i class="fa-solid fa-check-circle mr-1.5"></i>Dersi Tamamlandı Olarak İşaretle';
+        if (statusBadge) {
+          statusBadge.textContent = 'Video tamamlandı — Düğme aktif';
+          statusBadge.className = 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full';
+        }
+      }
+    }
+
+    function unlockVideoCompletion() {
+      if (videoFinished) return;
+      videoFinished = true;
+      clearYouTubeMonitor();
+      updateCompleteButtonState();
+      showToast('Video bitti! Dersi tamamlamak için düğme aktifleşti.');
+    }
+
+    function mountYouTubePlayer(videoId) {
+      destroyYouTubePlayer();
+      maxWatchedSec = 0;
+      videoFinished = false;
+      updateCompleteButtonState();
+
+      if (!ytApiReady || !window.YT || !window.YT.Player) {
+        pendingYtVideoId = videoId;
+        return;
+      }
+
+      ytPlayer = new window.YT.Player('yt-player-target', {
+        videoId,
+        playerVars: {
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          disablekb: 1
+        },
+        events: {
+          onReady: () => {
+            startYouTubeAntiSeekLoop();
+          },
+          onStateChange: (event) => {
+            if (event.data === window.YT.PlayerState.PLAYING) {
+              try {
+                if (typeof event.target.setPlaybackRate === 'function') {
+                  event.target.setPlaybackRate(1);
+                }
+              } catch (_) {}
+              startYouTubeAntiSeekLoop();
+            }
+            if (event.data === window.YT.PlayerState.ENDED) {
+              unlockVideoCompletion();
+            }
+          }
+        }
+      });
+    }
+
+    function startYouTubeAntiSeekLoop() {
+      clearYouTubeMonitor();
+      ytMonitorTimer = setInterval(() => {
+        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+        try {
+          if (typeof ytPlayer.getPlaybackRate === 'function' && ytPlayer.getPlaybackRate() !== 1) {
+            ytPlayer.setPlaybackRate(1);
+          }
+          const nowSec = ytPlayer.getCurrentTime() || 0;
+          const duration = typeof ytPlayer.getDuration === 'function' ? (ytPlayer.getDuration() || 0) : 0;
+
+          if (nowSec > maxWatchedSec + 2.5) {
+            ytPlayer.seekTo(maxWatchedSec, true);
+            showToast('Ders videolarında ileri sarma kapalıdır.', true);
+            return;
+          }
+
+          if (nowSec > maxWatchedSec) {
+            maxWatchedSec = nowSec;
+          }
+
+          if (duration > 1 && maxWatchedSec >= duration - 1.2) {
+            unlockVideoCompletion();
+          }
+        } catch (_) {}
+      }, 500);
+    }
+
+    function updateLessonNavButtons() {
+      const idx = currentLessons.findIndex(l => l.id === currentLesson?.id);
+      const prevBtn = document.getElementById('btn-prev-lesson');
+      const nextBtn = document.getElementById('btn-next-lesson');
+      const counter = document.getElementById('classroom-lesson-counter');
+
+      if (counter) {
+        counter.textContent = idx >= 0 ? `Ders ${idx + 1} / ${currentLessons.length}` : '';
+      }
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx < 0 || idx >= currentLessons.length - 1;
+    }
+
+    function goToAdjacentLesson(delta) {
+      const idx = currentLessons.findIndex(l => l.id === currentLesson?.id);
+      const target = currentLessons[idx + delta];
+      if (target) {
+        openClassroom(target.id);
+      }
+    }
 
     function normalizeSicil(val) {
       return String(val || '').trim().toUpperCase();
@@ -705,6 +910,7 @@
     }
 
     function switchTab(tab) {
+      if (tab !== 'catalog') destroyYouTubePlayer();
       ['catalog', 'verify', 'admin'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
       });
@@ -949,7 +1155,7 @@
               <div>
                 <div class="font-bold text-sm text-slate-900">${escapeHtml(ls.title)}</div>
                 <div class="text-[11px] text-slate-500">
-                  ${ls.video_url ? '<i class="fa-solid fa-play-circle mr-1"></i>Video' : ''}
+                  ${ls.video_url ? '<i class="fa-solid fa-play-circle mr-1"></i>YouTube Video' : ''}
                   <i class="fa-solid fa-file-lines ml-1 mr-1"></i>Metin
                 </div>
               </div>
@@ -967,16 +1173,10 @@
     }
 
     function closeCourseDetail() {
+      destroyYouTubePlayer();
       document.getElementById('course-detail-panel').classList.add('hidden');
       document.getElementById('classroom-panel').classList.add('hidden');
       document.getElementById('courses-grid').classList.remove('hidden');
-    }
-
-    function getEmbedUrl(url) {
-      if (!url) return null;
-      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-      if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-      return url;
     }
 
     async function openClassroom(lessonId = null) {
@@ -997,48 +1197,43 @@
       document.getElementById('classroom-lesson-title').textContent = `${currentCourse.title} — ${currentLesson.title}`;
       document.getElementById('classroom-text-content').textContent = currentLesson.content_text;
 
-      const videoBox = document.getElementById('classroom-video-box');
-      const videoCont = document.getElementById('classroom-video-container');
-      const embed = getEmbedUrl(currentLesson.video_url);
-      if (embed) {
-        videoBox.classList.remove('hidden');
-        videoCont.innerHTML = embed.includes('youtube.com/embed')
-          ? `<iframe class="w-full h-full" src="${embed}" allowfullscreen></iframe>`
-          : `<video class="w-full h-full" controls src="${escapeHtml(embed)}"></video>`;
-      } else {
-        videoBox.classList.add('hidden');
-        videoCont.innerHTML = '';
-      }
-
-      const alreadyDone = completedIds.includes(currentLesson.id);
+      currentLessonAlreadyDone = completedIds.includes(currentLesson.id);
       const todayCount = currentProgress.last_activity_date === todayISO() ? currentProgress.daily_completed_count : 0;
-      const quotaLeft = Math.max(0, currentCourse.daily_lesson_limit - todayCount);
+      currentQuotaLeft = Math.max(0, currentCourse.daily_lesson_limit - todayCount);
+      document.getElementById('classroom-quota-info').textContent = `Bugün kalan ders hakkı: ${currentQuotaLeft} / ${currentCourse.daily_lesson_limit}`;
 
-      document.getElementById('classroom-quota-info').textContent = `Bugün kalan ders hakkı: ${quotaLeft} / ${currentCourse.daily_lesson_limit}`;
+      const videoBox = document.getElementById('classroom-video-box');
+      const ytId = extractYouTubeId(currentLesson.video_url);
 
-      const btn = document.getElementById('btn-complete-lesson');
-      if (alreadyDone) {
-        btn.disabled = true;
-        btn.textContent = 'Bu Ders Tamamlandı';
-      } else if (quotaLeft <= 0) {
-        btn.disabled = true;
-        btn.textContent = 'Günlük Ders Limitine Ulaşıldı (Yarın Açılır)';
+      if (ytId) {
+        videoBox.classList.remove('hidden');
+        videoFinished = currentLessonAlreadyDone;
+        mountYouTubePlayer(ytId);
       } else {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-check-circle mr-1.5"></i>Dersi Tamamlandı Olarak İşaretle';
+        destroyYouTubePlayer();
+        videoBox.classList.add('hidden');
+        videoFinished = true;
       }
+
+      updateLessonNavButtons();
+      updateCompleteButtonState();
 
       document.getElementById('course-detail-panel').classList.add('hidden');
       document.getElementById('classroom-panel').classList.remove('hidden');
     }
 
     function closeClassroom() {
+      destroyYouTubePlayer();
       document.getElementById('classroom-panel').classList.add('hidden');
       selectCourse(currentCourse.id);
     }
 
     async function completeCurrentLesson() {
       if (!student || !currentCourse || !currentLesson) return;
+      if (extractYouTubeId(currentLesson.video_url) && !videoFinished && !currentLessonAlreadyDone) {
+        return showToast('Lütfen önce videoyu sonuna kadar izleyin.', true);
+      }
+
       currentProgress = await getOrCreateProgress(currentCourse.id);
       const today = todayISO();
       const todayCount = currentProgress.last_activity_date === today ? currentProgress.daily_completed_count : 0;
@@ -1060,7 +1255,7 @@
       }).eq('id', currentProgress.id);
 
       if (error) return showToast('Kaydedilemedi: ' + error.message, true);
-      showToast('Ders tamamlandı!');
+      showToast('Ders başarı ile tamamlandı!');
       notifyTelegram(`✅ Ders Tamamlandı\nKatılımcı: ${student.full_name} (${student.sicil_no})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}\nİlerleme: ${completedIds.length}/${currentLessons.length}`);
       closeClassroom();
     }
@@ -1553,4 +1748,4 @@
     });
   </script>
 </body>
-</html>
+          </html>
