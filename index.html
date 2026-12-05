@@ -422,7 +422,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Sicil No (İsteğe Bağlı)</label>
-                <input id="cnt-tc" type="text" placeholder="Sicil numaranız (opsiyonel)"
+                <input id="cnt-sicil" type="text" placeholder="Sicil numaranız (opsiyonel)"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
             </div>
@@ -507,7 +507,7 @@
             <span id="allowed-count-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900">0 İzinli Kişi</span>
           </div>
           <form onsubmit="addAllowedStudent(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <input id="adm-allow-tc" type="text" required placeholder="Sicil No"
+            <input id="adm-allow-sicil" type="text" required placeholder="Sicil No"
               class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             <input id="adm-allow-rank" type="text" placeholder="Rütbe / Ünvan (Örn: Uzman, Mühendis)"
               class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
@@ -963,7 +963,7 @@
           <div class="flex flex-wrap items-start justify-between gap-4 text-[10px] sm:text-xs font-semibold text-[#3b3730]">
             <div class="space-y-0.5">
               <div>Belge No: <span id="cert-no-val" class="font-bold"></span></div>
-              <div>Sicil No: <span id="cert-tc-val" class="font-bold"></span></div>
+              <div>Sicil No: <span id="cert-sicil-val" class="font-bold"></span></div>
             </div>
             <div class="text-right space-y-0.5">
               <div>Veriliş Tarihi: <span id="cert-issue-val" class="font-bold"></span></div>
@@ -1011,7 +1011,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Sicil No *</label>
-          <input id="st-tc" type="text" required placeholder="Sicil numaranızı girin"
+          <input id="st-sicil" type="text" required placeholder="Sicil numaranızı girin"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm">
@@ -1072,7 +1072,22 @@
     let currentLesson = null;
     let currentProgress = null;
     let adminUnlocked = sessionStorage.getItem('msa_admin_ok') === '1';
-    let student = JSON.parse(localStorage.getItem('msa_student') || 'null');
+
+    function normalizeStoredStudent(raw) {
+      if (!raw) return null;
+      const sicil = raw.sicil_no || raw.tc_no || '';
+      return {
+        full_name: raw.full_name || '',
+        sicil_no: sicil,
+        rank_title: raw.rank_title || ''
+      };
+    }
+
+    let student = normalizeStoredStudent(JSON.parse(localStorage.getItem('msa_student') || 'null'));
+
+    function getStudentSicil(st = student) {
+      return st ? (st.sicil_no || st.tc_no || '') : '';
+    }
 
     function getSbCredentials() {
       return {
@@ -1160,7 +1175,7 @@
       }
       if (tab === 'contact' && student) {
         if (!document.getElementById('cnt-name').value) document.getElementById('cnt-name').value = student.full_name || '';
-        if (!document.getElementById('cnt-tc').value) document.getElementById('cnt-tc').value = student.tc_no || '';
+        if (!document.getElementById('cnt-sicil').value) document.getElementById('cnt-sicil').value = getStudentSicil(student);
       }
       if (tab === 'admin') {
         loadCategories().then(() => {
@@ -1207,8 +1222,9 @@
       const el = document.getElementById('active-student-label');
       const logoutBtn = document.getElementById('btn-student-logout');
       const drawerLogout = document.getElementById('drawer-logout-btn');
-      if (student) {
-        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(student.full_name)}</strong> (Sicil No: ${escapeHtml(student.tc_no)})`;
+      const sicil = getStudentSicil(student);
+      if (student && sicil) {
+        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(student.full_name)}</strong> (Sicil No: ${escapeHtml(sicil)})`;
         logoutBtn?.classList.remove('hidden');
         drawerLogout?.classList.remove('hidden');
       } else {
@@ -1230,7 +1246,7 @@
     function openStudentModal() {
       if (student) {
         document.getElementById('st-fullname').value = student.full_name || '';
-        document.getElementById('st-tc').value = student.tc_no || '';
+        document.getElementById('st-sicil').value = getStudentSicil(student);
       }
       document.getElementById('student-modal').classList.remove('hidden');
     }
@@ -1240,10 +1256,11 @@
     }
 
     async function verifyStudentStillAllowed() {
-      if (!student || !REQUIRE_ALLOWLIST || !initSupabase()) return true;
+      const sicil = getStudentSicil(student);
+      if (!student || !sicil || !REQUIRE_ALLOWLIST || !initSupabase()) return true;
       const { data: allowed } = await sb.from('allowed_students')
         .select('id')
-        .eq('tc_no', student.tc_no)
+        .eq('sicil_no', sicil)
         .eq('is_active', true)
         .maybeSingle();
       if (!allowed) {
@@ -1260,12 +1277,12 @@
       e.preventDefault();
       if (!initSupabase()) return showToast('Supabase bağlantısı yok.', true);
       const fullName = document.getElementById('st-fullname').value.trim();
-      const sicilNo = document.getElementById('st-tc').value.trim();
+      const sicilNo = document.getElementById('st-sicil').value.trim();
       let rankVal = '';
       if (REQUIRE_ALLOWLIST) {
         const { data: allowed } = await sb.from('allowed_students')
           .select('*')
-          .eq('tc_no', sicilNo)
+          .eq('sicil_no', sicilNo)
           .eq('is_active', true)
           .maybeSingle();
         if (!allowed) {
@@ -1274,7 +1291,7 @@
         }
         rankVal = allowed.rank_title || '';
       }
-      student = { full_name: fullName, tc_no: sicilNo, rank_title: rankVal };
+      student = { full_name: fullName, sicil_no: sicilNo, rank_title: rankVal };
       localStorage.setItem('msa_student', JSON.stringify(student));
       renderStudentBanner();
       closeStudentModal();
@@ -1653,16 +1670,17 @@
     }
 
     async function getOrCreateProgress(courseId) {
-      if (!student) return null;
+      const sicil = getStudentSicil(student);
+      if (!student || !sicil) return null;
       const { data } = await sb.from('user_progress')
         .select('*')
-        .eq('tc_no', student.tc_no)
+        .eq('sicil_no', sicil)
         .eq('course_id', courseId)
         .maybeSingle();
       const today = todayISO();
       if (!data) {
         const { data: created } = await sb.from('user_progress').insert({
-          tc_no: student.tc_no,
+          sicil_no: sicil,
           full_name: student.full_name,
           course_id: courseId,
           completed_lesson_ids: [],
@@ -1670,7 +1688,7 @@
           last_activity_date: today,
           started_at: today
         }).select().single();
-        notifyTelegram(`Yeni Kurs Başlangıcı\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nKurs ID: ${courseId}`);
+        notifyTelegram(`Yeni Kurs Başlangıcı\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nKurs ID: ${courseId}`);
         return created;
       }
       if (data.last_activity_date !== today) {
@@ -1822,7 +1840,8 @@
     }
 
     async function completeCurrentLesson() {
-      if (!student || !currentCourse || !currentLesson) return;
+      const sicil = getStudentSicil(student);
+      if (!student || !sicil || !currentCourse || !currentLesson) return;
       currentProgress = await getOrCreateProgress(currentCourse.id);
       const today = todayISO();
       const todayCount = currentProgress.last_activity_date === today ? currentProgress.daily_completed_count : 0;
@@ -1841,7 +1860,7 @@
       }).eq('id', currentProgress.id);
       if (error) return showToast(`Kaydedilemedi: ${error.message}`, true);
       showToast('Ders tamamlandı!');
-      notifyTelegram(`Ders Tamamlandı\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}`);
+      notifyTelegram(`Ders Tamamlandı\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}`);
       closeClassroom();
     }
 
@@ -1868,6 +1887,7 @@
 
     async function submitQuiz(e) {
       e.preventDefault();
+      const sicil = getStudentSicil(student);
       let correctCount = 0;
       currentQuiz.forEach(q => {
         const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
@@ -1883,7 +1903,7 @@
       closeQuizModal();
       if (!passed) {
         showToast(`Sınav puanınız: ${score}. Geçme notu (${currentCourse.pass_score}) sağlanamadı.`, true);
-        notifyTelegram(`Sınav Geçilemedi\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nKurs: ${currentCourse.title}\nPuan: ${score}`);
+        notifyTelegram(`Sınav Geçilemedi\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nKurs: ${currentCourse.title}\nPuan: ${score}`);
         selectCourse(currentCourse.id);
         return;
       }
@@ -1893,7 +1913,7 @@
       const docType = currentCourse.document_type || 'Eğitim Sertifikası';
       const { data: certRow, error } = await sb.from('certificates').upsert({
         cert_number: certNo,
-        tc_no: student.tc_no,
+        sicil_no: sicil,
         full_name: student.full_name,
         course_id: currentCourse.id,
         course_title: `${currentCourse.title} (${docType})`,
@@ -1907,15 +1927,16 @@
       }, { onConflict: 'cert_number' }).select().single();
       if (error) return showToast(`Belge oluşturulamadı: ${error.message}`, true);
       showToast(`Tebrikler! ${score} puan ile ${docType} oluşturuldu.`);
-      notifyTelegram(`Belge Oluşturuldu!\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nBelge Türü: ${docType}\nBelge No: ${certNo}`);
+      notifyTelegram(`Belge Oluşturuldu!\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nBelge Türü: ${docType}\nBelge No: ${certNo}`);
       renderCertModal(certRow, docType, currentCourse.title);
       selectCourse(currentCourse.id);
     }
 
     async function openCertificateForCurrentCourse() {
+      const sicil = getStudentSicil(student);
       const { data } = await sb.from('certificates')
         .select('*')
-        .eq('tc_no', student.tc_no)
+        .eq('sicil_no', sicil)
         .eq('course_id', currentCourse.id)
         .order('created_at', { ascending: false })
         .limit(1)
@@ -1940,7 +1961,7 @@
       document.getElementById('cert-modal-header-title').textContent = `Ms-Academia ${heading}`;
       document.getElementById('cert-doc-heading').textContent = heading;
       document.getElementById('cert-no-val').textContent = cert.cert_number;
-      document.getElementById('cert-tc-val').textContent = cert.tc_no;
+      document.getElementById('cert-sicil-val').textContent = cert.sicil_no || cert.tc_no || '';
       document.getElementById('cert-issue-val').textContent = formatDateTR(cert.issue_date);
       document.getElementById('cert-validity-val').textContent = cert.validity_period || '3 Yıl';
       document.getElementById('cert-name-val').textContent = cert.full_name;
@@ -1998,7 +2019,7 @@
     async function submitContactQuestion(e) {
       e.preventDefault();
       const fullName = document.getElementById('cnt-name').value.trim();
-      const sicilNo = document.getElementById('cnt-tc').value.trim();
+      const sicilNo = document.getElementById('cnt-sicil').value.trim();
       const subject = document.getElementById('cnt-subject').value.trim();
       const message = document.getElementById('cnt-message').value.trim();
       const box = document.getElementById('contact-result-box');
@@ -2006,7 +2027,7 @@
       if (initSupabase()) {
         await sb.from('contact_messages').insert({
           full_name: fullName,
-          tc_no: sicilNo || null,
+          sicil_no: sicilNo || null,
           subject: subject || 'Genel Soru',
           message
         });
@@ -2038,17 +2059,17 @@
     async function addAllowedStudent(e) {
       e.preventDefault();
       if (!initSupabase()) return;
-      const sicilNo = document.getElementById('adm-allow-tc').value.trim();
+      const sicilNo = document.getElementById('adm-allow-sicil').value.trim();
       const rankTitle = document.getElementById('adm-allow-rank')?.value.trim() || '';
       const fullName = document.getElementById('adm-allow-name').value.trim();
       let { error } = await sb.from('allowed_students').upsert(
-        { tc_no: sicilNo, full_name: fullName || null, rank_title: rankTitle || null, is_active: true },
-        { onConflict: 'tc_no' }
+        { sicil_no: sicilNo, full_name: fullName || null, rank_title: rankTitle || null, is_active: true },
+        { onConflict: 'sicil_no' }
       );
       if (error && String(error.message || '').toLowerCase().includes('rank_title')) {
         const retry = await sb.from('allowed_students').upsert(
-          { tc_no: sicilNo, full_name: fullName || null, is_active: true },
-          { onConflict: 'tc_no' }
+          { sicil_no: sicilNo, full_name: fullName || null, is_active: true },
+          { onConflict: 'sicil_no' }
         );
         error = retry.error;
       }
@@ -2076,19 +2097,22 @@
       if (badge) badge.textContent = `${list.length} İzinli Kişi`;
       const box = document.getElementById('allowed-students-list');
       if (!box) return;
-      box.innerHTML = list.map(a => `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-semibold">
-          <span>${escapeHtml(a.tc_no)}${a.rank_title ? ` [${escapeHtml(a.rank_title)}]` : ''}${a.full_name ? ` - ${escapeHtml(a.full_name)}` : ''}</span>
-          <button type="button" onclick="removeAllowedStudent('${a.id}', '${escapeHtml(a.tc_no)}')" title="İzni kaldır" class="text-red-600 hover:text-red-800 ml-1 font-bold">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </span>
-      `).join('') || '<span class="text-slate-500">Henüz izinli Sicil No eklenmemiş.</span>';
+      box.innerHTML = list.map(a => {
+        const aSicil = a.sicil_no || a.tc_no || '';
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-semibold">
+            <span>${escapeHtml(aSicil)}${a.rank_title ? ` [${escapeHtml(a.rank_title)}]` : ''}${a.full_name ? ` - ${escapeHtml(a.full_name)}` : ''}</span>
+            <button type="button" onclick="removeAllowedStudent('${a.id}', '${escapeHtml(aSicil)}')" title="İzni kaldır" class="text-red-600 hover:text-red-800 ml-1 font-bold">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }).join('') || '<span class="text-slate-500">Henüz izinli Sicil No eklenmemiş.</span>';
       renderRosterPreview();
     }
 
     function getRankBySicil(sicilNo) {
-      const found = allowedStudentsCache.find(a => String(a.tc_no) === String(sicilNo));
+      const found = allowedStudentsCache.find(a => String(a.sicil_no || a.tc_no || '') === String(sicilNo));
       return found?.rank_title || '-';
     }
 
@@ -2110,7 +2134,8 @@
       (allCourses || []).forEach(c => { courseMap[c.id] = c; });
 
       trackingRecords = prog.map((p, idx) => {
-        const cMatch = (certs || []).find(c => c.tc_no === p.tc_no && c.course_id === p.course_id);
+        const pSicil = p.sicil_no || p.tc_no || '';
+        const cMatch = (certs || []).find(c => (c.sicil_no || c.tc_no || '') === pSicil && c.course_id === p.course_id);
         const courseObj = courseMap[p.course_id] || null;
         return {
           _idx: idx,
@@ -2122,6 +2147,7 @@
 
       const rows = trackingRecords.map(item => {
         const p = item.progress;
+        const pSicil = p.sicil_no || p.tc_no || '';
         const cMatch = item.cert;
         const doneCount = Array.isArray(p.completed_lesson_ids) ? p.completed_lesson_ids.length : 0;
         const courseName = item.course?.title || 'Silinmiş Kurs';
@@ -2135,7 +2161,7 @@
         return `
           <tr class="border-b border-slate-100">
             <td class="py-2 pr-3 font-bold text-slate-900">${escapeHtml(p.full_name)}</td>
-            <td class="py-2 pr-3">${escapeHtml(p.tc_no)}</td>
+            <td class="py-2 pr-3">${escapeHtml(pSicil)}</td>
             <td class="py-2 pr-3 font-semibold text-blue-950">${escapeHtml(courseName)}</td>
             <td class="py-2 pr-3">${doneCount} ders</td>
             <td class="py-2 pr-3">${p.quiz_score !== null && p.quiz_score !== undefined ? p.quiz_score : '-'}</td>
@@ -2192,8 +2218,9 @@
       const rowsHtml = matching.length
         ? matching.map((item, i) => {
             const p = item.progress;
+            const pSicil = p.sicil_no || p.tc_no || '';
             const c = item.cert;
-            const rank = p.rank_title || getRankBySicil(p.tc_no);
+            const rank = p.rank_title || getRankBySicil(pSicil);
             const startDate = p.started_at ? formatDateTR(p.started_at) : (c?.start_date ? formatDateTR(c.start_date) : '-');
             const endDate = p.completed_at ? formatDateTR(p.completed_at) : (c?.end_date ? formatDateTR(c.end_date) : 'Devam Ediyor');
             return `
@@ -2201,7 +2228,7 @@
                 <td class="border border-slate-300 px-2 py-2 text-center font-bold">${i + 1}</td>
                 <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(rank)}</td>
                 <td class="border border-slate-300 px-2.5 py-2 font-bold">${escapeHtml(p.full_name)}</td>
-                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(p.tc_no)}</td>
+                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(pSicil)}</td>
                 <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(startDate)}</td>
                 <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(endDate)}</td>
                 <td class="border border-slate-300 px-2.5 py-3"></td>
@@ -2229,8 +2256,9 @@
           <tbody>
             ${matching.length ? matching.map((item, i) => {
               const p = item.progress;
+              const pSicil = p.sicil_no || p.tc_no || '';
               const c = item.cert;
-              const rank = p.rank_title || getRankBySicil(p.tc_no);
+              const rank = p.rank_title || getRankBySicil(pSicil);
               const startDate = p.started_at ? formatDateTR(p.started_at) : (c?.start_date ? formatDateTR(c.start_date) : '-');
               const endDate = p.completed_at ? formatDateTR(p.completed_at) : (c?.end_date ? formatDateTR(c.end_date) : 'Devam Ediyor');
               return `
@@ -2238,7 +2266,7 @@
                   <td class="py-1.5 px-2 font-bold">${i + 1}</td>
                   <td class="py-1.5 px-2">${escapeHtml(rank)}</td>
                   <td class="py-1.5 px-2 font-bold">${escapeHtml(p.full_name)}</td>
-                  <td class="py-1.5 px-2">${escapeHtml(p.tc_no)}</td>
+                  <td class="py-1.5 px-2">${escapeHtml(pSicil)}</td>
                   <td class="py-1.5 px-2">${escapeHtml(startDate)}</td>
                   <td class="py-1.5 px-2">${escapeHtml(endDate)}</td>
                   <td class="py-1.5 px-2 text-slate-400">.............</td>
@@ -2266,13 +2294,14 @@
       const item = trackingRecords[idx];
       if (!item) return;
       const p = item.progress;
+      const pSicil = p.sicil_no || p.tc_no || '';
       const c = item.cert;
       document.getElementById('edit-trk-id').value = p.id;
       document.getElementById('edit-trk-course-id').value = p.course_id || '';
       document.getElementById('edit-trk-cert-id').value = c?.id || '';
       document.getElementById('edit-trk-name').value = p.full_name || '';
-      document.getElementById('edit-trk-sicil').value = p.tc_no || '';
-      document.getElementById('edit-trk-rank').value = p.rank_title || (getRankBySicil(p.tc_no) === '-' ? '' : getRankBySicil(p.tc_no));
+      document.getElementById('edit-trk-sicil').value = pSicil;
+      document.getElementById('edit-trk-rank').value = p.rank_title || (getRankBySicil(pSicil) === '-' ? '' : getRankBySicil(pSicil));
       document.getElementById('edit-trk-score').value = (p.quiz_score !== null && p.quiz_score !== undefined) ? p.quiz_score : '';
       document.getElementById('edit-trk-start-date').value = (p.started_at || c?.start_date || '').slice(0, 10);
       document.getElementById('edit-trk-end-date').value = (p.completed_at || c?.end_date || '').slice(0, 10);
@@ -2307,7 +2336,7 @@
 
       const progPayload = {
         full_name: fullName,
-        tc_no: sicilNo,
+        sicil_no: sicilNo,
         rank_title: rankTitle || null,
         quiz_score: quizScore,
         started_at: startDate,
@@ -2326,7 +2355,7 @@
       if (progErr) return showToast(`Katılım kaydı güncellenemedi: ${progErr.message}`, true);
 
       if (rankTitle) {
-        const allowedMatch = allowedStudentsCache.find(a => String(a.tc_no) === sicilNo);
+        const allowedMatch = allowedStudentsCache.find(a => String(a.sicil_no || a.tc_no || '') === sicilNo);
         if (allowedMatch) {
           await sb.from('allowed_students').update({ rank_title: rankTitle, full_name: fullName }).eq('id', allowedMatch.id);
           await loadAllowedStudents();
@@ -2343,7 +2372,7 @@
         const issueDate = endDate || todayISO();
         const certPayload = {
           cert_number: certNo,
-          tc_no: sicilNo,
+          sicil_no: sicilNo,
           full_name: fullName,
           course_id: courseId,
           course_title: `${baseTitle} (${docType})`,
@@ -2364,8 +2393,9 @@
         }
       }
 
-      if (student && student.tc_no === sicilNo) {
+      if (student && getStudentSicil(student) === sicilNo) {
         student.full_name = fullName;
+        student.sicil_no = sicilNo;
         if (rankTitle) student.rank_title = rankTitle;
         localStorage.setItem('msa_student', JSON.stringify(student));
         renderStudentBanner();
@@ -2719,4 +2749,4 @@
     });
   </script>
 </body>
-  </html>
+</html>
