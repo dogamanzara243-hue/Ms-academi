@@ -57,9 +57,26 @@
       letter-spacing: 0.12em;
     }
     @media print {
-      body { visibility: hidden !important; }
-      #printable-cert-area, #printable-cert-area * { visibility: visible !important; }
-      #printable-cert-area {
+      body { visibility: hidden !important; background: #ffffff !important; }
+      body.printing-roster #printable-roster-area,
+      body.printing-roster #printable-roster-area * {
+        visibility: visible !important;
+      }
+      body.printing-roster #printable-roster-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+        margin: 0;
+        background: #ffffff !important;
+        box-shadow: none !important;
+      }
+      body:not(.printing-roster) #printable-cert-area,
+      body:not(.printing-roster) #printable-cert-area * {
+        visibility: visible !important;
+      }
+      body:not(.printing-roster) #printable-cert-area {
         position: fixed;
         left: 0;
         top: 0;
@@ -93,19 +110,19 @@
       </div>
 
       <nav class="hidden md:flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-        <button onclick="switchTab('catalog')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
+        <button onclick="navigateFromMenu('home')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
           <i class="fa-solid fa-house mr-1"></i>Anasayfa
         </button>
-        <button onclick="switchTab('catalog')" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition">
+        <button onclick="navigateFromMenu('courses')" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition">
           <i class="fa-solid fa-book-open mr-1"></i>Eğitimler
         </button>
-        <button onclick="switchTab('categories')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
+        <button onclick="navigateFromMenu('categories')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
           <i class="fa-solid fa-layer-group mr-1"></i>Kategoriler
         </button>
-        <button onclick="switchTab('verify')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
+        <button onclick="navigateFromMenu('verify')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
           <i class="fa-solid fa-circle-check mr-1"></i>Belge Doğrula
         </button>
-        <button onclick="switchTab('contact')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
+        <button onclick="navigateFromMenu('contact')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">
           <i class="fa-solid fa-paper-plane mr-1"></i>İletişim
         </button>
         <button onclick="openAdminAccess()" class="px-3 py-2 rounded-lg hover:bg-white/15 transition text-amber-300">
@@ -193,10 +210,10 @@
   </div>
 
   <!-- BİLDİRİM -->
-  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold"></div>
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold no-print"></div>
 
   <!-- ANA İÇERİK -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 no-print">
     <!-- 1. ANASAYFA & EĞİTİMLER & KURS DETAY & SINIF -->
     <section id="tab-catalog" class="space-y-6">
       <div id="hero-banner" class="bg-gradient-to-r from-[#0f172a] via-[#1e293b] to-[#1e3a8a] text-white rounded-2xl p-6 sm:p-8 shadow-sm">
@@ -242,6 +259,17 @@
               <h3 class="font-bold text-slate-900 text-base mb-2">Eğitim Hakkında</h3>
               <p id="detail-description" class="text-slate-600 text-sm leading-relaxed whitespace-pre-line"></p>
             </div>
+
+            <!-- YARDIMCI KAYNAKLAR (PDF / BELGE) -->
+            <div id="detail-resources-box" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm">
+                  <i class="fa-solid fa-file-pdf text-red-600 mr-1.5"></i>Yardımcı Kaynaklar ve Eğitim Dokümanları
+                </h3>
+              </div>
+              <div id="detail-resources-list" class="space-y-2 text-xs sm:text-sm"></div>
+            </div>
+
             <div>
               <div class="flex items-center justify-between mb-3">
                 <h3 class="font-bold text-slate-900 text-base">Ders Programı (Video + Metin)</h3>
@@ -393,8 +421,8 @@
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">T.C. Kimlik No (İsteğe Bağlı)</label>
-                <input id="cnt-tc" type="text" pattern="[0-9]{11}" maxlength="11" placeholder="11 haneli T.C. (opsiyonel)"
+                <label class="block text-xs font-bold text-slate-700 mb-1">Sicil No (İsteğe Bağlı)</label>
+                <input id="cnt-tc" type="text" placeholder="Sicil numaranız (opsiyonel)"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
             </div>
@@ -423,7 +451,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900">Ms-Academia Yönetim Paneli</h2>
-            <p class="text-xs sm:text-sm text-slate-600">Kategorileri yönetin, izinli T.C. ekleyin/kaldırın, katılımı izleyin, kurs/ders/soru ekleyin veya silin.</p>
+            <p class="text-xs sm:text-sm text-slate-600">Kategorileri yönetin, izinli Sicil No ekleyin/kaldırın, yardımcı PDF kaynak ekleyin, eğitim bazlı katılımcı listesi (PDF) alın ve kayıtları düzenleyin.</p>
           </div>
           <div class="flex items-center gap-2">
             <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Yönetici Aktif</span>
@@ -431,6 +459,29 @@
               Kilitle
             </button>
           </div>
+        </div>
+
+        <!-- EĞİTİM BAZLI KATILIMCI LİSTESİ (PDF / YAZDIRILABİLİR BELGE) -->
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-sm text-emerald-950">
+                <i class="fa-solid fa-file-pdf text-red-600 mr-1.5"></i>Eğitim Bazlı Katılımcı Listesi (PDF / Yazdır)
+              </h3>
+              <p class="text-[11px] text-emerald-900/80">
+                Seçilen eğitime ait katılımcıları Sıra No, Rütbe, İsim Soyisim, Sicil, Başlangıç/Bitiş Tarihi ve İmza Hanesi ile PDF olarak alabilirsiniz.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="adm-roster-course" onchange="renderRosterPreview()"
+                class="px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs sm:text-sm font-semibold admin-course-select"></select>
+              <button type="button" onclick="printRosterPdf()"
+                class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-bold">
+                <i class="fa-solid fa-print mr-1.5"></i>Katılımcı Listesini PDF / Yazdır
+              </button>
+            </div>
+          </div>
+          <div id="adm-roster-preview-box" class="bg-white border border-emerald-200 rounded-xl p-3 overflow-x-auto text-xs"></div>
         </div>
 
         <!-- KATEGORİ YÖNETİMİ -->
@@ -452,13 +503,15 @@
         <!-- İZİNLİ KATILIMCI EKLEME VE KALDIRMA -->
         <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-extrabold text-sm text-blue-950"><i class="fa-solid fa-user-plus mr-1.5"></i>Eğitime Girebilecek İzinli T.C. Ekle</h3>
+            <h3 class="font-extrabold text-sm text-blue-950"><i class="fa-solid fa-user-plus mr-1.5"></i>Eğitime Girebilecek İzinli Sicil No Ekle</h3>
             <span id="allowed-count-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900">0 İzinli Kişi</span>
           </div>
-          <form onsubmit="addAllowedStudent(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input id="adm-allow-tc" type="text" required pattern="[0-9]{11}" maxlength="11" placeholder="11 Haneli T.C. No"
+          <form onsubmit="addAllowedStudent(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input id="adm-allow-tc" type="text" required placeholder="Sicil No"
               class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
-            <input id="adm-allow-name" type="text" placeholder="Katılımcı Ad Soyad (Not)"
+            <input id="adm-allow-rank" type="text" placeholder="Rütbe / Ünvan (Örn: Uzman, Mühendis)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            <input id="adm-allow-name" type="text" placeholder="Katılımcı Ad Soyad"
               class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold">
               İzin Listesine Ekle
@@ -467,10 +520,13 @@
           <div id="allowed-students-list" class="text-xs text-slate-700 flex flex-wrap gap-2 pt-1"></div>
         </div>
 
-        <!-- KATILIMCI İLERLEME & BELGE TAKİBİ -->
+        <!-- KATILIMCI İLERLEME & BELGE TAKİBİ (DÜZENLEME / SİLME DESTEKLİ) -->
         <div class="border border-slate-200 rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-extrabold text-sm text-slate-900"><i class="fa-solid fa-table-list mr-1.5 text-blue-900"></i>Katılım ve Belge Takip Listesi</h3>
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900"><i class="fa-solid fa-table-list mr-1.5 text-blue-900"></i>Katılım ve Belge Takip Listesi</h3>
+              <p class="text-[11px] text-slate-500">Katılımcı bilgilerini, rütbesini, sınav notunu, belge durumunu ve belge numarasını "Düzenle" ile değiştirebilirsiniz.</p>
+            </div>
             <button type="button" onclick="loadAdminTracking()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">
               <i class="fa-solid fa-rotate mr-1"></i>Listeyi Yenile
             </button>
@@ -520,6 +576,19 @@
                 class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm" />
               <input id="adm-course-auth" type="text" value="Eğitim Koordinatörlüğü" placeholder="Unvan"
                 class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            </div>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <label class="block text-xs font-bold text-slate-800">
+              <i class="fa-solid fa-file-pdf text-red-600 mr-1"></i>Yardımcı Kaynak (PDF / Doküman - İsteğe Bağlı)
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="adm-course-res-name" type="text" placeholder="Kaynak adı (Örn: Ders Sunumu PDF)"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+              <input id="adm-course-res-url" type="url" placeholder="PDF / Doküman Linki (https://...)"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+              <input id="adm-course-res-file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+                class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs" />
             </div>
           </div>
           <div class="sm:col-span-2 lg:col-span-3">
@@ -616,14 +685,14 @@
         </div>
       </div>
 
-      <!-- KAYITLI EĞİTİM, DERS/VİDEO VE SORU SİLME YÖNETİMİ -->
+      <!-- KAYITLI EĞİTİM DÜZENLEME/SİLME, YARDIMCI KAYNAK, DERS/VİDEO VE SORU SİLME YÖNETİMİ -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div>
             <h3 class="font-extrabold text-slate-900 text-base">
-              <i class="fa-solid fa-trash-can mr-1.5 text-red-700"></i>Eğitim, Ders/Video ve Soru Silme Yönetimi
+              <i class="fa-solid fa-sliders mr-1.5 text-blue-900"></i>Eğitim / Sertifika Ayarları, Yardımcı Kaynaklar, Ders/Video ve Soru Yönetimi
             </h3>
-            <p class="text-xs text-slate-600">Kurs seçerek dersleri, videoları ve sınav sorularını listeleyebilir veya silebilirsiniz.</p>
+            <p class="text-xs text-slate-600">Kayıtlı eğitim ve sertifika ayarlarını düzenleyebilir, PDF yardımcı kaynak ekleyip kaldırabilir, ders/video/soru silebilirsiniz.</p>
           </div>
           <div class="flex items-center gap-2">
             <select id="adm-manage-course" onchange="loadAdminCourseItems()"
@@ -636,8 +705,25 @@
         </div>
 
         <div class="space-y-2">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Kayıtlı Eğitimler</h4>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Kayıtlı Eğitimler ve Sertifika Bilgileri</h4>
           <div id="adm-courses-manage-list" class="space-y-2 text-sm"></div>
+        </div>
+
+        <!-- SEÇİLİ KURSUN YARDIMCI KAYNAKLARI (PDF / BELGE) -->
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Seçili Kursun Yardımcı Kaynakları (PDF / Doküman)</h4>
+          <form onsubmit="addCourseResource(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="adm-res-title" type="text" required placeholder="Kaynak adı (Örn: Rehber PDF)"
+              class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <input id="adm-res-url" type="url" placeholder="PDF / Doküman Linki (https://...)"
+              class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <input id="adm-res-file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+              class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs sm:text-sm font-bold">
+              <i class="fa-solid fa-plus mr-1"></i>Kaynak Ekle
+            </button>
+          </form>
+          <div id="adm-resources-manage-list" class="space-y-2 text-sm"></div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2 border-t border-slate-100">
@@ -654,8 +740,162 @@
     </section>
   </main>
 
+  <!-- EĞİTİM BAZLI KATILIMCI LİSTESİ (YAZDIRILABİLİR / PDF ALANI) -->
+  <div id="printable-roster-area" class="hidden max-w-5xl mx-auto bg-white p-6 text-slate-900">
+    <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3 mb-4">
+      <div>
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Ms-Academia Eğitim ve Belgelendirme Merkezi</div>
+        <h2 id="roster-doc-title" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5"></h2>
+      </div>
+      <div class="text-right text-xs text-slate-600">
+        <div>Düzenlenme Tarihi: <strong id="roster-print-date"></strong></div>
+        <div>Toplam Katılımcı: <strong id="roster-total-count">0</strong></div>
+      </div>
+    </div>
+    <table class="w-full text-left border-collapse text-xs">
+      <thead>
+        <tr class="bg-slate-100 border border-slate-400 text-slate-900">
+          <th class="border border-slate-400 px-2 py-2 w-12 text-center">Sıra No</th>
+          <th class="border border-slate-400 px-2.5 py-2">Rütbe</th>
+          <th class="border border-slate-400 px-2.5 py-2">İsim Soyisim</th>
+          <th class="border border-slate-400 px-2.5 py-2">Sicil</th>
+          <th class="border border-slate-400 px-2.5 py-2">Eğitim Başlangıç Tarihi</th>
+          <th class="border border-slate-400 px-2.5 py-2">Eğitim Bitiş Tarihi</th>
+          <th class="border border-slate-400 px-2.5 py-2 w-32 text-center">İmza Hanesi</th>
+        </tr>
+      </thead>
+      <tbody id="roster-print-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- EĞİTİM & SERTİFİKA BİLGİLERİ DÜZENLEME MODALI -->
+  <div id="edit-course-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="font-extrabold text-lg text-slate-900">Eğitim ve Sertifika Bilgilerini Düzenle</h3>
+        <button onclick="closeEditCourseModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveCourseEdit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input id="edit-course-id" type="hidden" />
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Eğitim Adı *</label>
+          <input id="edit-course-title" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kategori *</label>
+          <select id="edit-course-category" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm admin-category-select"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Verilecek Belge Türü *</label>
+          <select id="edit-course-doctype" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+            <option value="Eğitim Sertifikası">Eğitim Sertifikası</option>
+            <option value="Katılım Belgesi">Katılım Belgesi</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Günlük Ders Limiti *</label>
+          <input id="edit-course-limit" type="number" min="1" max="50" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Sınav Geçme Notu *</label>
+          <input id="edit-course-pass" type="number" min="1" max="100" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Geçerlilik Süresi</label>
+          <input id="edit-course-validity" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">İmza Yetkilisi</label>
+          <input id="edit-course-signer" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Yetkili Unvanı</label>
+          <input id="edit-course-auth" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Eğitim Açıklaması *</label>
+          <textarea id="edit-course-desc" rows="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditCourseModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">İptal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold">Değişiklikleri Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- KATILIM & BELGE TAKİP KAYDI DÜZENLEME MODALI -->
+  <div id="edit-tracking-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="font-extrabold text-lg text-slate-900">Katılım ve Belge Kaydını Düzenle</h3>
+        <button onclick="closeEditTrackingModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveTrackingEdit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input id="edit-trk-id" type="hidden" />
+        <input id="edit-trk-course-id" type="hidden" />
+        <input id="edit-trk-cert-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Katılımcı Ad Soyad *</label>
+          <input id="edit-trk-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Sicil No *</label>
+          <input id="edit-trk-sicil" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Rütbe / Ünvan</label>
+          <input id="edit-trk-rank" type="text" placeholder="Örn: Uzman, Mühendis" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Sınav Puanı (0-100)</label>
+          <input id="edit-trk-score" type="number" min="0" max="100" placeholder="Boş bırakılabilir" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Eğitim Başlangıç Tarihi</label>
+          <input id="edit-trk-start-date" type="date" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Eğitim Bitiş Tarihi</label>
+          <input id="edit-trk-end-date" type="date" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Sınav / Belge Durumu</label>
+          <select id="edit-trk-passed" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+            <option value="false">Devam Ediyor / Geçmedi</option>
+            <option value="true">Başarılı (Belge Hak Edildi)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Belge No</label>
+          <input id="edit-trk-cert-no" type="text" placeholder="Örn: MSA/2026-12345678" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Belge Geçerlilik Süresi</label>
+          <input id="edit-trk-validity" type="text" value="3 Yıl" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Belge Geçerlilik Durumu</label>
+          <select id="edit-trk-cert-valid" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+            <option value="true">Geçerli</option>
+            <option value="false">İptal / Geçersiz</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="deleteTrackingRecord()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">
+            <i class="fa-solid fa-trash mr-1"></i>Kaydı Sil
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeEditTrackingModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">İptal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">Kaydet ve Güncelle</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- YÖNETİCİ ŞİFRE MODALI -->
-  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-4">
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-lg text-slate-900">Yönetici Girişi</h3>
@@ -675,7 +915,7 @@
   </div>
 
   <!-- SINAV MODALI -->
-  <div id="quiz-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-center justify-center p-4">
+  <div id="quiz-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 my-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 class="font-extrabold text-lg text-slate-900">Değerlendirme Sınavı</h3>
@@ -697,7 +937,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 no-print">
         <div id="cert-modal-header-title" class="font-extrabold text-slate-900 text-base">Ms-Academia Belge</div>
         <div class="flex items-center gap-2">
-          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm">
+          <button onclick="printCertificatePdf()" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm">
             <i class="fa-solid fa-print mr-1"></i>Yazdır / PDF Kaydet
           </button>
           <button onclick="closeCertModal()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm">
@@ -723,7 +963,7 @@
           <div class="flex flex-wrap items-start justify-between gap-4 text-[10px] sm:text-xs font-semibold text-[#3b3730]">
             <div class="space-y-0.5">
               <div>Belge No: <span id="cert-no-val" class="font-bold"></span></div>
-              <div>TC Kimlik No: <span id="cert-tc-val" class="font-bold"></span></div>
+              <div>Sicil No: <span id="cert-tc-val" class="font-bold"></span></div>
             </div>
             <div class="text-right space-y-0.5">
               <div>Veriliş Tarihi: <span id="cert-issue-val" class="font-bold"></span></div>
@@ -757,7 +997,7 @@
   </div>
 
   <!-- KATILIMCI MODALI -->
-  <div id="student-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
+  <div id="student-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-lg text-slate-900">Katılımcı Girişi</h3>
@@ -770,8 +1010,8 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">T.C. Kimlik No (11 Hane) *</label>
-          <input id="st-tc" type="text" required pattern="[0-9]{11}" maxlength="11" placeholder="12345678901"
+          <label class="block text-xs font-bold text-slate-700 mb-1">Sicil No *</label>
+          <input id="st-tc" type="text" required placeholder="Sicil numaranızı girin"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm">
@@ -782,7 +1022,7 @@
   </div>
 
   <!-- SUPABASE AYAR MODALI -->
-  <div id="config-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
+  <div id="config-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-lg text-slate-900">Supabase Bağlantısı</h3>
@@ -823,6 +1063,8 @@
     let sb = null;
     let courses = [];
     let categories = [];
+    let trackingRecords = [];
+    let allowedStudentsCache = [];
     let selectedCategoryFilter = 'Tümü';
     let currentCourse = null;
     let currentLessons = [];
@@ -868,7 +1110,7 @@
     function showToast(msg, isError = false) {
       const box = document.getElementById('toast-box');
       box.textContent = msg;
-      box.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${
+      box.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl text-sm font-semibold no-print ${
         isError ? 'bg-red-900 text-white border border-red-700' : 'bg-slate-900 text-white border border-slate-700'
       }`;
       box.classList.remove('hidden');
@@ -966,7 +1208,7 @@
       const logoutBtn = document.getElementById('btn-student-logout');
       const drawerLogout = document.getElementById('drawer-logout-btn');
       if (student) {
-        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(student.full_name)}</strong> (TC: ${escapeHtml(student.tc_no)})`;
+        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(student.full_name)}</strong> (Sicil No: ${escapeHtml(student.tc_no)})`;
         logoutBtn?.classList.remove('hidden');
         drawerLogout?.classList.remove('hidden');
       } else {
@@ -1018,24 +1260,26 @@
       e.preventDefault();
       if (!initSupabase()) return showToast('Supabase bağlantısı yok.', true);
       const fullName = document.getElementById('st-fullname').value.trim();
-      const tcNo = document.getElementById('st-tc').value.trim();
+      const sicilNo = document.getElementById('st-tc').value.trim();
+      let rankVal = '';
       if (REQUIRE_ALLOWLIST) {
         const { data: allowed } = await sb.from('allowed_students')
           .select('*')
-          .eq('tc_no', tcNo)
+          .eq('tc_no', sicilNo)
           .eq('is_active', true)
           .maybeSingle();
         if (!allowed) {
-          showToast('Bu T.C. Kimlik No için eğitim erişim izni bulunmuyor.', true);
+          showToast('Bu Sicil No için eğitim erişim izni bulunmuyor.', true);
           return;
         }
+        rankVal = allowed.rank_title || '';
       }
-      student = { full_name: fullName, tc_no: tcNo };
+      student = { full_name: fullName, tc_no: sicilNo, rank_title: rankVal };
       localStorage.setItem('msa_student', JSON.stringify(student));
       renderStudentBanner();
       closeStudentModal();
       showToast('Giriş başarılı!');
-      notifyTelegram(`Katılımcı Girişi\nAd Soyad: ${fullName}\nTC: ${tcNo}`);
+      notifyTelegram(`Katılımcı Girişi\nAd Soyad: ${fullName}\nSicil No: ${sicilNo}`);
       if (currentCourse) selectCourse(currentCourse.id);
     }
 
@@ -1269,6 +1513,145 @@
       return new Date().toISOString().slice(0, 10);
     }
 
+    // YARDIMCI KAYNAKLAR (PDF / BELGE)
+    function getLocalCourseResources(courseId) {
+      const all = JSON.parse(localStorage.getItem('msa_course_resources') || '{}');
+      return Array.isArray(all[courseId]) ? all[courseId] : [];
+    }
+
+    function saveLocalCourseResources(courseId, list) {
+      const all = JSON.parse(localStorage.getItem('msa_course_resources') || '{}');
+      all[courseId] = list;
+      localStorage.setItem('msa_course_resources', JSON.stringify(all));
+    }
+
+    async function fetchCourseResources(courseId) {
+      let list = getLocalCourseResources(courseId);
+      if (initSupabase()) {
+        const { data, error } = await sb.from('course_resources')
+          .select('*')
+          .eq('course_id', courseId)
+          .order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          list = data;
+          saveLocalCourseResources(courseId, list);
+        }
+      }
+      return list;
+    }
+
+    async function prepareResourcePayload(courseId, titleInput, urlInput, fileInput) {
+      const title = (titleInput.value || '').trim();
+      let url = (urlInput.value || '').trim();
+      const file = fileInput?.files?.[0];
+
+      if (!title) return null;
+
+      if (file) {
+        if (sb) {
+          try {
+            const safeName = `${courseId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+            const { error: upErr } = await sb.storage.from('course-resources').upload(safeName, file, { upsert: false });
+            if (!upErr) {
+              const { data: pub } = sb.storage.from('course-resources').getPublicUrl(safeName);
+              if (pub?.publicUrl) url = pub.publicUrl;
+            }
+          } catch (_) {}
+        }
+        if (!url) {
+          url = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(file);
+          });
+        }
+      }
+
+      if (!url) return null;
+      return {
+        id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        course_id: courseId,
+        title,
+        file_url: url,
+        file_name: file ? file.name : title
+      };
+    }
+
+    async function saveCourseResource(payload) {
+      if (initSupabase()) {
+        const { data, error } = await sb.from('course_resources').insert({
+          course_id: payload.course_id,
+          title: payload.title,
+          file_url: payload.file_url,
+          file_name: payload.file_name
+        }).select().single();
+        if (!error && data) {
+          const current = getLocalCourseResources(payload.course_id);
+          saveLocalCourseResources(payload.course_id, [data, ...current]);
+          return;
+        }
+      }
+      const current = getLocalCourseResources(payload.course_id);
+      saveLocalCourseResources(payload.course_id, [payload, ...current]);
+    }
+
+    async function addCourseResource(e) {
+      e.preventDefault();
+      const courseId = document.getElementById('adm-manage-course')?.value;
+      if (!courseId) return showToast('Önce bir eğitim seçin.', true);
+      const titleEl = document.getElementById('adm-res-title');
+      const urlEl = document.getElementById('adm-res-url');
+      const fileEl = document.getElementById('adm-res-file');
+      const payload = await prepareResourcePayload(courseId, titleEl, urlEl, fileEl);
+      if (!payload) return showToast('Kaynak adı ve PDF/doküman linki veya dosyası girin.', true);
+      await saveCourseResource(payload);
+      titleEl.value = '';
+      urlEl.value = '';
+      fileEl.value = '';
+      showToast('Yardımcı kaynak eklendi.');
+      loadAdminCourseItems();
+    }
+
+    async function deleteCourseResource(courseId, resId) {
+      if (!confirm('Bu yardımcı kaynağı silmek istediğinize emin misiniz?')) return;
+      if (initSupabase()) {
+        await sb.from('course_resources').delete().eq('id', resId);
+      }
+      const filtered = getLocalCourseResources(courseId).filter(r => String(r.id) !== String(resId));
+      saveLocalCourseResources(courseId, filtered);
+      showToast('Yardımcı kaynak silindi.');
+      loadAdminCourseItems();
+    }
+
+    function renderCourseResourcesDetail(resources) {
+      const box = document.getElementById('detail-resources-box');
+      const listEl = document.getElementById('detail-resources-list');
+      if (!box || !listEl) return;
+      if (!resources || !resources.length) {
+        box.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      listEl.innerHTML = resources.map(r => {
+        const isDataUrl = String(r.file_url || '').startsWith('data:');
+        const downloadAttr = isDataUrl ? `download="${escapeHtml(r.file_name || r.title || 'kaynak.pdf')}"` : 'target="_blank" rel="noopener noreferrer"';
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-file-pdf text-red-600 shrink-0"></i>
+              <span class="font-bold text-slate-900 truncate">${escapeHtml(r.title)}</span>
+            </div>
+            <a href="${escapeHtml(r.file_url)}" ${downloadAttr}
+              class="px-3 py-1 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold shrink-0">
+              <i class="fa-solid fa-download mr-1"></i>Aç / İndir
+            </a>
+          </div>
+        `;
+      }).join('');
+    }
+
     async function getOrCreateProgress(courseId) {
       if (!student) return null;
       const { data } = await sb.from('user_progress')
@@ -1287,7 +1670,7 @@
           last_activity_date: today,
           started_at: today
         }).select().single();
-        notifyTelegram(`Yeni Kurs Başlangıcı\nKatılımcı: ${student.full_name} (${student.tc_no})\nKurs ID: ${courseId}`);
+        notifyTelegram(`Yeni Kurs Başlangıcı\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nKurs ID: ${courseId}`);
         return created;
       }
       if (data.last_activity_date !== today) {
@@ -1305,13 +1688,15 @@
       currentCourse = courses.find(c => c.id === courseId);
       if (!currentCourse) return;
       await verifyStudentStillAllowed();
-      const [{ data: lessonsData }, { data: quizData }] = await Promise.all([
+      const [{ data: lessonsData }, { data: quizData }, resourcesData] = await Promise.all([
         sb.from('lessons').select('*').eq('course_id', courseId).order('order_no', { ascending: true }),
-        sb.from('quiz_questions').select('*').eq('course_id', courseId)
+        sb.from('quiz_questions').select('*').eq('course_id', courseId),
+        fetchCourseResources(courseId)
       ]);
       currentLessons = lessonsData || [];
       currentQuiz = quizData || [];
       currentProgress = student ? await getOrCreateProgress(courseId) : null;
+      renderCourseResourcesDetail(resourcesData);
 
       const completedIds = Array.isArray(currentProgress?.completed_lesson_ids) ? currentProgress.completed_lesson_ids : [];
       const todayCount = currentProgress?.last_activity_date === todayISO() ? (currentProgress?.daily_completed_count || 0) : 0;
@@ -1456,7 +1841,7 @@
       }).eq('id', currentProgress.id);
       if (error) return showToast(`Kaydedilemedi: ${error.message}`, true);
       showToast('Ders tamamlandı!');
-      notifyTelegram(`Ders Tamamlandı\nKatılımcı: ${student.full_name}\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}`);
+      notifyTelegram(`Ders Tamamlandı\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}`);
       closeClassroom();
     }
 
@@ -1498,7 +1883,7 @@
       closeQuizModal();
       if (!passed) {
         showToast(`Sınav puanınız: ${score}. Geçme notu (${currentCourse.pass_score}) sağlanamadı.`, true);
-        notifyTelegram(`Sınav Geçilemedi\nKatılımcı: ${student.full_name}\nKurs: ${currentCourse.title}\nPuan: ${score}`);
+        notifyTelegram(`Sınav Geçilemedi\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nKurs: ${currentCourse.title}\nPuan: ${score}`);
         selectCourse(currentCourse.id);
         return;
       }
@@ -1522,7 +1907,7 @@
       }, { onConflict: 'cert_number' }).select().single();
       if (error) return showToast(`Belge oluşturulamadı: ${error.message}`, true);
       showToast(`Tebrikler! ${score} puan ile ${docType} oluşturuldu.`);
-      notifyTelegram(`Belge Oluşturuldu!\nKatılımcı: ${student.full_name} (${student.tc_no})\nBelge Türü: ${docType}\nBelge No: ${certNo}`);
+      notifyTelegram(`Belge Oluşturuldu!\nKatılımcı: ${student.full_name} (Sicil No: ${student.tc_no})\nBelge Türü: ${docType}\nBelge No: ${certNo}`);
       renderCertModal(certRow, docType, currentCourse.title);
       selectCourse(currentCourse.id);
     }
@@ -1570,6 +1955,11 @@
       document.getElementById('cert-modal').classList.remove('hidden');
     }
 
+    function printCertificatePdf() {
+      document.body.classList.remove('printing-roster');
+      window.print();
+    }
+
     function closeCertModal() {
       document.getElementById('cert-modal').classList.add('hidden');
     }
@@ -1608,7 +1998,7 @@
     async function submitContactQuestion(e) {
       e.preventDefault();
       const fullName = document.getElementById('cnt-name').value.trim();
-      const tcNo = document.getElementById('cnt-tc').value.trim();
+      const sicilNo = document.getElementById('cnt-tc').value.trim();
       const subject = document.getElementById('cnt-subject').value.trim();
       const message = document.getElementById('cnt-message').value.trim();
       const box = document.getElementById('contact-result-box');
@@ -1616,7 +2006,7 @@
       if (initSupabase()) {
         await sb.from('contact_messages').insert({
           full_name: fullName,
-          tc_no: tcNo || null,
+          tc_no: sicilNo || null,
           subject: subject || 'Genel Soru',
           message
         });
@@ -1625,7 +2015,7 @@
       const tgText = [
         '📩 Ms-Academia Yeni Soru / İletişim Mesajı',
         `Ad Soyad: ${fullName}`,
-        tcNo ? `T.C.: ${tcNo}` : null,
+        sicilNo ? `Sicil No: ${sicilNo}` : null,
         subject ? `Konu: ${subject}` : null,
         `Mesaj: ${message}`
       ].filter(Boolean).join('\n');
@@ -1648,20 +2038,32 @@
     async function addAllowedStudent(e) {
       e.preventDefault();
       if (!initSupabase()) return;
-      const tcNo = document.getElementById('adm-allow-tc').value.trim();
+      const sicilNo = document.getElementById('adm-allow-tc').value.trim();
+      const rankTitle = document.getElementById('adm-allow-rank')?.value.trim() || '';
       const fullName = document.getElementById('adm-allow-name').value.trim();
-      const { error } = await sb.from('allowed_students').upsert({ tc_no: tcNo, full_name: fullName || null, is_active: true }, { onConflict: 'tc_no' });
+      let { error } = await sb.from('allowed_students').upsert(
+        { tc_no: sicilNo, full_name: fullName || null, rank_title: rankTitle || null, is_active: true },
+        { onConflict: 'tc_no' }
+      );
+      if (error && String(error.message || '').toLowerCase().includes('rank_title')) {
+        const retry = await sb.from('allowed_students').upsert(
+          { tc_no: sicilNo, full_name: fullName || null, is_active: true },
+          { onConflict: 'tc_no' }
+        );
+        error = retry.error;
+      }
       if (error) return showToast(`Eklenemedi: ${error.message}`, true);
       e.target.reset();
-      showToast('İzinli T.C. eklendi!');
+      showToast('İzinli Sicil No eklendi!');
       loadAllowedStudents();
+      renderRosterPreview();
     }
 
-    async function removeAllowedStudent(id, tcNo) {
+    async function removeAllowedStudent(id, sicilNo) {
       if (!sb) return;
       const { error } = await sb.from('allowed_students').delete().eq('id', id);
       if (error) return showToast(`Kaldırılamadı: ${error.message}`, true);
-      showToast(`${tcNo} izin listesinden kaldırıldı.`);
+      showToast(`${sicilNo} izin listesinden kaldırıldı.`);
       loadAllowedStudents();
     }
 
@@ -1669,18 +2071,25 @@
       if (!sb) return;
       const { data } = await sb.from('allowed_students').select('*').eq('is_active', true).order('created_at', { ascending: false });
       const list = data || [];
+      allowedStudentsCache = list;
       const badge = document.getElementById('allowed-count-badge');
       if (badge) badge.textContent = `${list.length} İzinli Kişi`;
       const box = document.getElementById('allowed-students-list');
       if (!box) return;
       box.innerHTML = list.map(a => `
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-semibold">
-          <span>${escapeHtml(a.tc_no)}${a.full_name ? ` - ${escapeHtml(a.full_name)}` : ''}</span>
+          <span>${escapeHtml(a.tc_no)}${a.rank_title ? ` [${escapeHtml(a.rank_title)}]` : ''}${a.full_name ? ` - ${escapeHtml(a.full_name)}` : ''}</span>
           <button type="button" onclick="removeAllowedStudent('${a.id}', '${escapeHtml(a.tc_no)}')" title="İzni kaldır" class="text-red-600 hover:text-red-800 ml-1 font-bold">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </span>
-      `).join('') || '<span class="text-slate-500">Henüz izinli T.C. eklenmemiş.</span>';
+      `).join('') || '<span class="text-slate-500">Henüz izinli Sicil No eklenmemiş.</span>';
+      renderRosterPreview();
+    }
+
+    function getRankBySicil(sicilNo) {
+      const found = allowedStudentsCache.find(a => String(a.tc_no) === String(sicilNo));
+      return found?.rank_title || '-';
     }
 
     async function loadAdminTracking() {
@@ -1689,20 +2098,37 @@
       const [{ data: prog }, { data: certs }, { data: allCourses }] = await Promise.all([
         sb.from('user_progress').select('*').order('updated_at', { ascending: false }).limit(100),
         sb.from('certificates').select('*'),
-        sb.from('courses').select('id, title')
+        sb.from('courses').select('id, title, document_type, validity_period')
       ]);
       if (!prog || !prog.length) {
+        trackingRecords = [];
         box.innerHTML = '<div class="text-slate-500">Henüz katılım kaydı yok.</div>';
+        renderRosterPreview();
         return;
       }
       const courseMap = {};
-      (allCourses || []).forEach(c => { courseMap[c.id] = c.title; });
-      const rows = prog.map(p => {
+      (allCourses || []).forEach(c => { courseMap[c.id] = c; });
+
+      trackingRecords = prog.map((p, idx) => {
         const cMatch = (certs || []).find(c => c.tc_no === p.tc_no && c.course_id === p.course_id);
+        const courseObj = courseMap[p.course_id] || null;
+        return {
+          _idx: idx,
+          progress: p,
+          cert: cMatch || null,
+          course: courseObj
+        };
+      });
+
+      const rows = trackingRecords.map(item => {
+        const p = item.progress;
+        const cMatch = item.cert;
         const doneCount = Array.isArray(p.completed_lesson_ids) ? p.completed_lesson_ids.length : 0;
-        const courseName = courseMap[p.course_id] || 'Silinmiş Kurs';
+        const courseName = item.course?.title || 'Silinmiş Kurs';
         const statusBadge = cMatch
-          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Belge Aldı</span>'
+          ? (cMatch.is_valid === false
+              ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">Belge İptal</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Belge Aldı</span>')
           : (p.completed_at
               ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">Sınav Aşamasında</span>'
               : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Devam Ediyor</span>');
@@ -1715,34 +2141,266 @@
             <td class="py-2 pr-3">${p.quiz_score !== null && p.quiz_score !== undefined ? p.quiz_score : '-'}</td>
             <td class="py-2 pr-3">${statusBadge}</td>
             <td class="py-2 pr-3 font-semibold text-emerald-800">${cMatch ? escapeHtml(cMatch.cert_number) : '-'}</td>
+            <td class="py-2">
+              <button type="button" onclick="openEditTrackingModal(${item._idx})"
+                class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold">
+                <i class="fa-solid fa-pen mr-1"></i>Düzenle
+              </button>
+            </td>
           </tr>
         `;
       }).join('');
+
       box.innerHTML = `
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-slate-200 text-slate-500">
               <th class="py-1.5 pr-3">Katılımcı</th>
-              <th class="py-1.5 pr-3">T.C.</th>
+              <th class="py-1.5 pr-3">Sicil No</th>
               <th class="py-1.5 pr-3">Katıldığı Eğitim</th>
               <th class="py-1.5 pr-3">Tamamlanan</th>
               <th class="py-1.5 pr-3">Sınav</th>
               <th class="py-1.5 pr-3">Durum</th>
               <th class="py-1.5 pr-3">Belge No</th>
+              <th class="py-1.5">İşlem</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
       `;
+      renderRosterPreview();
+    }
+
+    // EĞİTİM BAZLI KATILIMCI LİSTESİ (PDF / YAZDIR)
+    function renderRosterPreview() {
+      const sel = document.getElementById('adm-roster-course');
+      const previewBox = document.getElementById('adm-roster-preview-box');
+      const printArea = document.getElementById('printable-roster-area');
+      const printTbody = document.getElementById('roster-print-tbody');
+      if (!sel || !previewBox || !printArea || !printTbody) return;
+
+      const courseId = sel.value;
+      const courseObj = courses.find(c => c.id === courseId);
+      const courseTitle = courseObj?.title || 'Eğitim';
+      const titleText = `${courseTitle} Eğitimine Katılan Personel Listesi`;
+
+      const matching = trackingRecords.filter(item => item.progress?.course_id === courseId);
+      document.getElementById('roster-doc-title').textContent = titleText;
+      document.getElementById('roster-print-date').textContent = formatDateTR(todayISO());
+      document.getElementById('roster-total-count').textContent = String(matching.length);
+
+      const rowsHtml = matching.length
+        ? matching.map((item, i) => {
+            const p = item.progress;
+            const c = item.cert;
+            const rank = p.rank_title || getRankBySicil(p.tc_no);
+            const startDate = p.started_at ? formatDateTR(p.started_at) : (c?.start_date ? formatDateTR(c.start_date) : '-');
+            const endDate = p.completed_at ? formatDateTR(p.completed_at) : (c?.end_date ? formatDateTR(c.end_date) : 'Devam Ediyor');
+            return `
+              <tr class="border-b border-slate-300">
+                <td class="border border-slate-300 px-2 py-2 text-center font-bold">${i + 1}</td>
+                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(rank)}</td>
+                <td class="border border-slate-300 px-2.5 py-2 font-bold">${escapeHtml(p.full_name)}</td>
+                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(p.tc_no)}</td>
+                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(startDate)}</td>
+                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(endDate)}</td>
+                <td class="border border-slate-300 px-2.5 py-3"></td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="7" class="border border-slate-300 px-3 py-4 text-center text-slate-500">Bu eğitime kayıtlı katılımcı bulunmuyor.</td></tr>`;
+
+      printTbody.innerHTML = rowsHtml;
+
+      previewBox.innerHTML = `
+        <div class="font-extrabold text-slate-900 mb-2">${escapeHtml(titleText)} (${matching.length} Kayıt)</div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-600 bg-slate-50">
+              <th class="py-1.5 px-2">Sıra No</th>
+              <th class="py-1.5 px-2">Rütbe</th>
+              <th class="py-1.5 px-2">İsim Soyisim</th>
+              <th class="py-1.5 px-2">Sicil</th>
+              <th class="py-1.5 px-2">Başlangıç</th>
+              <th class="py-1.5 px-2">Bitiş</th>
+              <th class="py-1.5 px-2">İmza Hanesi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${matching.length ? matching.map((item, i) => {
+              const p = item.progress;
+              const c = item.cert;
+              const rank = p.rank_title || getRankBySicil(p.tc_no);
+              const startDate = p.started_at ? formatDateTR(p.started_at) : (c?.start_date ? formatDateTR(c.start_date) : '-');
+              const endDate = p.completed_at ? formatDateTR(p.completed_at) : (c?.end_date ? formatDateTR(c.end_date) : 'Devam Ediyor');
+              return `
+                <tr class="border-b border-slate-100">
+                  <td class="py-1.5 px-2 font-bold">${i + 1}</td>
+                  <td class="py-1.5 px-2">${escapeHtml(rank)}</td>
+                  <td class="py-1.5 px-2 font-bold">${escapeHtml(p.full_name)}</td>
+                  <td class="py-1.5 px-2">${escapeHtml(p.tc_no)}</td>
+                  <td class="py-1.5 px-2">${escapeHtml(startDate)}</td>
+                  <td class="py-1.5 px-2">${escapeHtml(endDate)}</td>
+                  <td class="py-1.5 px-2 text-slate-400">.............</td>
+                </tr>
+              `;
+            }).join('') : '<tr><td colspan="7" class="py-3 text-center text-slate-500">Bu eğitime kayıtlı katılımcı bulunmuyor.</td></tr>'}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function printRosterPdf() {
+      renderRosterPreview();
+      const area = document.getElementById('printable-roster-area');
+      area.classList.remove('hidden');
+      document.body.classList.add('printing-roster');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-roster');
+        area.classList.add('hidden');
+      }, 300);
+    }
+
+    function openEditTrackingModal(idx) {
+      const item = trackingRecords[idx];
+      if (!item) return;
+      const p = item.progress;
+      const c = item.cert;
+      document.getElementById('edit-trk-id').value = p.id;
+      document.getElementById('edit-trk-course-id').value = p.course_id || '';
+      document.getElementById('edit-trk-cert-id').value = c?.id || '';
+      document.getElementById('edit-trk-name').value = p.full_name || '';
+      document.getElementById('edit-trk-sicil').value = p.tc_no || '';
+      document.getElementById('edit-trk-rank').value = p.rank_title || (getRankBySicil(p.tc_no) === '-' ? '' : getRankBySicil(p.tc_no));
+      document.getElementById('edit-trk-score').value = (p.quiz_score !== null && p.quiz_score !== undefined) ? p.quiz_score : '';
+      document.getElementById('edit-trk-start-date').value = (p.started_at || c?.start_date || '').slice(0, 10);
+      document.getElementById('edit-trk-end-date').value = (p.completed_at || c?.end_date || '').slice(0, 10);
+      document.getElementById('edit-trk-passed').value = String(Boolean(p.passed || c));
+      document.getElementById('edit-trk-cert-no').value = c?.cert_number || '';
+      document.getElementById('edit-trk-validity').value = c?.validity_period || item.course?.validity_period || '3 Yıl';
+      document.getElementById('edit-trk-cert-valid').value = String(c ? (c.is_valid !== false) : true);
+      document.getElementById('edit-tracking-modal').classList.remove('hidden');
+    }
+
+    function closeEditTrackingModal() {
+      document.getElementById('edit-tracking-modal').classList.add('hidden');
+    }
+
+    async function saveTrackingEdit(e) {
+      e.preventDefault();
+      if (!initSupabase()) return;
+      const progId = document.getElementById('edit-trk-id').value;
+      const courseId = document.getElementById('edit-trk-course-id').value;
+      const certId = document.getElementById('edit-trk-cert-id').value;
+      const fullName = document.getElementById('edit-trk-name').value.trim();
+      const sicilNo = document.getElementById('edit-trk-sicil').value.trim();
+      const rankTitle = document.getElementById('edit-trk-rank').value.trim();
+      const scoreRaw = document.getElementById('edit-trk-score').value;
+      const quizScore = scoreRaw === '' ? null : parseInt(scoreRaw, 10);
+      const startDate = document.getElementById('edit-trk-start-date').value || null;
+      const endDate = document.getElementById('edit-trk-end-date').value || null;
+      const passed = document.getElementById('edit-trk-passed').value === 'true';
+      let certNo = document.getElementById('edit-trk-cert-no').value.trim().toUpperCase();
+      const validityPeriod = document.getElementById('edit-trk-validity').value.trim() || '3 Yıl';
+      const isValid = document.getElementById('edit-trk-cert-valid').value === 'true';
+
+      const progPayload = {
+        full_name: fullName,
+        tc_no: sicilNo,
+        rank_title: rankTitle || null,
+        quiz_score: quizScore,
+        started_at: startDate,
+        completed_at: endDate,
+        passed,
+        updated_at: new Date().toISOString()
+      };
+
+      let { error: progErr } = await sb.from('user_progress').update(progPayload).eq('id', progId);
+      if (progErr && String(progErr.message || '').toLowerCase().includes('rank_title')) {
+        const fallbackProg = { ...progPayload };
+        delete fallbackProg.rank_title;
+        const retry = await sb.from('user_progress').update(fallbackProg).eq('id', progId);
+        progErr = retry.error;
+      }
+      if (progErr) return showToast(`Katılım kaydı güncellenemedi: ${progErr.message}`, true);
+
+      if (rankTitle) {
+        const allowedMatch = allowedStudentsCache.find(a => String(a.tc_no) === sicilNo);
+        if (allowedMatch) {
+          await sb.from('allowed_students').update({ rank_title: rankTitle, full_name: fullName }).eq('id', allowedMatch.id);
+          await loadAllowedStudents();
+        }
+      }
+
+      if (passed || certNo || certId) {
+        if (!certNo) {
+          certNo = `MSA/${new Date().getFullYear()}-${Math.floor(10000000 + Math.random() * 90000000)}`;
+        }
+        const courseObj = courses.find(c => c.id === courseId);
+        const docType = courseObj?.document_type || 'Eğitim Sertifikası';
+        const baseTitle = courseObj?.title || 'Ms-Academia Programı';
+        const issueDate = endDate || todayISO();
+        const certPayload = {
+          cert_number: certNo,
+          tc_no: sicilNo,
+          full_name: fullName,
+          course_id: courseId,
+          course_title: `${baseTitle} (${docType})`,
+          start_date: startDate || issueDate,
+          end_date: endDate || issueDate,
+          issue_date: issueDate,
+          validity_period: validityPeriod,
+          signatory_name: courseObj?.signatory_name || 'Ms-Academia Yönetimi',
+          authority_title: courseObj?.authority_title || 'Eğitim Koordinatörlüğü',
+          is_valid: isValid
+        };
+        if (certId) {
+          const { error: certErr } = await sb.from('certificates').update(certPayload).eq('id', certId);
+          if (certErr) return showToast(`Belge güncellenemedi: ${certErr.message}`, true);
+        } else {
+          const { error: certInsErr } = await sb.from('certificates').upsert(certPayload, { onConflict: 'cert_number' });
+          if (certInsErr) return showToast(`Belge kaydedilemedi: ${certInsErr.message}`, true);
+        }
+      }
+
+      if (student && student.tc_no === sicilNo) {
+        student.full_name = fullName;
+        if (rankTitle) student.rank_title = rankTitle;
+        localStorage.setItem('msa_student', JSON.stringify(student));
+        renderStudentBanner();
+      }
+
+      closeEditTrackingModal();
+      showToast('Katılım ve belge bilgileri güncellendi.');
+      loadAdminTracking();
+    }
+
+    async function deleteTrackingRecord() {
+      const progId = document.getElementById('edit-trk-id').value;
+      const certId = document.getElementById('edit-trk-cert-id').value;
+      if (!confirm('Bu katılım kaydını (ve varsa bağlı belge kaydını) silmek istediğinize emin misiniz?')) return;
+      if (certId) await sb.from('certificates').delete().eq('id', certId);
+      const { error } = await sb.from('user_progress').delete().eq('id', progId);
+      if (error) return showToast(`Kayıt silinemedi: ${error.message}`, true);
+      closeEditTrackingModal();
+      showToast('Katılım kaydı silindi.');
+      loadAdminTracking();
     }
 
     async function populateAdminCourseSelects() {
       if (!initSupabase()) return;
-      const { data } = await sb.from('courses').select('id, title').order('created_at', { ascending: false });
+      const { data } = await sb.from('courses').select('*').order('created_at', { ascending: false });
+      courses = data || courses;
       const opts = (data || []).map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
-      document.querySelectorAll('.admin-course-select').forEach(sel => { sel.innerHTML = opts; });
+      document.querySelectorAll('.admin-course-select').forEach(sel => {
+        const prev = sel.value;
+        sel.innerHTML = opts;
+        if (prev && (data || []).some(c => c.id === prev)) sel.value = prev;
+      });
       refreshQuizCountForSelectedCourse();
       loadAdminCourseItems();
+      renderRosterPreview();
     }
 
     async function refreshQuizCountForSelectedCourse() {
@@ -1768,17 +2426,79 @@
         authority_title: document.getElementById('adm-course-auth').value.trim(),
         description: document.getElementById('adm-course-desc').value.trim()
       };
-      let { error } = await sb.from('courses').insert(payload);
+      let { data: createdCourse, error } = await sb.from('courses').insert(payload).select().single();
       if (error && String(error.message || '').toLowerCase().includes('category')) {
         const fallbackPayload = { ...payload };
         delete fallbackPayload.category;
-        const retry = await sb.from('courses').insert(fallbackPayload);
+        const retry = await sb.from('courses').insert(fallbackPayload).select().single();
+        createdCourse = retry.data;
         error = retry.error;
       }
       if (error) return showToast(`Kurs eklenemedi: ${error.message}`, true);
+
+      if (createdCourse?.id) {
+        const resPayload = await prepareResourcePayload(
+          createdCourse.id,
+          document.getElementById('adm-course-res-name'),
+          document.getElementById('adm-course-res-url'),
+          document.getElementById('adm-course-res-file')
+        );
+        if (resPayload) await saveCourseResource(resPayload);
+      }
+
       e.target.reset();
       showToast('Kurs eklendi!');
       populateAdminCourseSelects();
+    }
+
+    function openEditCourseModal(courseId) {
+      const c = courses.find(item => item.id === courseId);
+      if (!c) return;
+      populateAdminCategorySelects();
+      document.getElementById('edit-course-id').value = c.id;
+      document.getElementById('edit-course-title').value = c.title || '';
+      document.getElementById('edit-course-category').value = c.category || categories[0] || 'Genel';
+      document.getElementById('edit-course-doctype').value = c.document_type || 'Eğitim Sertifikası';
+      document.getElementById('edit-course-limit').value = c.daily_lesson_limit || 2;
+      document.getElementById('edit-course-pass').value = c.pass_score || 70;
+      document.getElementById('edit-course-validity').value = c.validity_period || '3 Yıl';
+      document.getElementById('edit-course-signer').value = c.signatory_name || '';
+      document.getElementById('edit-course-auth').value = c.authority_title || '';
+      document.getElementById('edit-course-desc').value = c.description || '';
+      document.getElementById('edit-course-modal').classList.remove('hidden');
+    }
+
+    function closeEditCourseModal() {
+      document.getElementById('edit-course-modal').classList.add('hidden');
+    }
+
+    async function saveCourseEdit(e) {
+      e.preventDefault();
+      if (!initSupabase()) return;
+      const id = document.getElementById('edit-course-id').value;
+      const payload = {
+        title: document.getElementById('edit-course-title').value.trim(),
+        category: document.getElementById('edit-course-category').value,
+        document_type: document.getElementById('edit-course-doctype').value,
+        daily_lesson_limit: parseInt(document.getElementById('edit-course-limit').value, 10) || 2,
+        pass_score: parseInt(document.getElementById('edit-course-pass').value, 10) || 70,
+        validity_period: document.getElementById('edit-course-validity').value.trim() || '3 Yıl',
+        signatory_name: document.getElementById('edit-course-signer').value.trim(),
+        authority_title: document.getElementById('edit-course-auth').value.trim(),
+        description: document.getElementById('edit-course-desc').value.trim()
+      };
+      let { error } = await sb.from('courses').update(payload).eq('id', id);
+      if (error && String(error.message || '').toLowerCase().includes('category')) {
+        const fallback = { ...payload };
+        delete fallback.category;
+        const retry = await sb.from('courses').update(fallback).eq('id', id);
+        error = retry.error;
+      }
+      if (error) return showToast(`Güncellenemedi: ${error.message}`, true);
+      closeEditCourseModal();
+      showToast('Eğitim ve sertifika ayarları güncellendi!');
+      await populateAdminCourseSelects();
+      loadCourses();
     }
 
     async function createLesson(e) {
@@ -1837,37 +2557,67 @@
         .select('*')
         .order('created_at', { ascending: false });
       const coursesList = allCourses || [];
+      courses = coursesList;
       const coursesBox = document.getElementById('adm-courses-manage-list');
       if (coursesBox) {
         coursesBox.innerHTML = coursesList.length
           ? coursesList.map(c => `
-              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div>
                   <div class="font-bold text-slate-900">${escapeHtml(c.title)}</div>
-                  <div class="text-xs text-slate-500">${escapeHtml(c.category || 'Genel')} • ${escapeHtml(c.document_type || 'Eğitim Sertifikası')}</div>
+                  <div class="text-xs text-slate-500">
+                    ${escapeHtml(c.category || 'Genel')} • ${escapeHtml(c.document_type || 'Eğitim Sertifikası')} • Geçme: ${c.pass_score} • Geçerlilik: ${escapeHtml(c.validity_period || '3 Yıl')}
+                  </div>
                 </div>
-                <button type="button" onclick="deleteCourse('${c.id}', '${escapeHtml(c.title)}')"
-                  class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold">
-                  <i class="fa-solid fa-trash mr-1"></i>Eğitimi Sil
-                </button>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="openEditCourseModal('${c.id}')"
+                    class="px-3 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold">
+                    <i class="fa-solid fa-pen mr-1"></i>Düzenle
+                  </button>
+                  <button type="button" onclick="deleteCourse('${c.id}', '${escapeHtml(c.title)}')"
+                    class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold">
+                    <i class="fa-solid fa-trash mr-1"></i>Sil
+                  </button>
+                </div>
               </div>
             `).join('')
           : '<div class="text-xs text-slate-500">Kayıtlı eğitim bulunmuyor.</div>';
       }
 
       const selectedId = document.getElementById('adm-manage-course')?.value || coursesList[0]?.id;
+      const resBox = document.getElementById('adm-resources-manage-list');
       const lessonsBox = document.getElementById('adm-lessons-manage-list');
       const questionsBox = document.getElementById('adm-questions-manage-list');
       if (!selectedId) {
+        if (resBox) resBox.innerHTML = '<div class="text-xs text-slate-500">Önce bir eğitim ekleyin.</div>';
         if (lessonsBox) lessonsBox.innerHTML = '<div class="text-xs text-slate-500">Önce bir eğitim ekleyin.</div>';
         if (questionsBox) questionsBox.innerHTML = '<div class="text-xs text-slate-500">Önce bir eğitim ekleyin.</div>';
         return;
       }
 
-      const [{ data: lessonsData }, { data: questionsData }] = await Promise.all([
+      const [resList, { data: lessonsData }, { data: questionsData }] = await Promise.all([
+        fetchCourseResources(selectedId),
         sb.from('lessons').select('id, title, order_no, video_url').eq('course_id', selectedId).order('order_no', { ascending: true }),
         sb.from('quiz_questions').select('id, question_text, correct_option').eq('course_id', selectedId)
       ]);
+
+      if (resBox) {
+        resBox.innerHTML = (resList && resList.length)
+          ? resList.map(r => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i class="fa-solid fa-file-pdf text-red-600 shrink-0"></i>
+                  <span class="font-bold text-slate-900 truncate">${escapeHtml(r.title)}</span>
+                  <span class="text-xs text-slate-500 truncate">${escapeHtml(r.file_name || '')}</span>
+                </div>
+                <button type="button" onclick="deleteCourseResource('${selectedId}', '${escapeHtml(r.id)}')"
+                  class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shrink-0">
+                  Sil
+                </button>
+              </div>
+            `).join('')
+          : '<div class="text-xs text-slate-500">Bu eğitime henüz yardımcı kaynak eklenmemiş.</div>';
+      }
 
       if (lessonsBox) {
         lessonsBox.innerHTML = (lessonsData && lessonsData.length)
@@ -1969,4 +2719,4 @@
     });
   </script>
 </body>
-              </html>
+  </html>
