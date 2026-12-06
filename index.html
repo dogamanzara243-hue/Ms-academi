@@ -24,6 +24,7 @@
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cinzel:wght@600;700&display=swap');
@@ -337,9 +338,17 @@
           </button>
         </div>
         <div class="p-5 sm:p-6 space-y-6">
-          <div id="classroom-video-box" class="hidden">
-            <div class="text-xs font-bold text-slate-500 uppercase mb-2">Ders Videosu</div>
-            <div id="classroom-video-container" class="rounded-xl overflow-hidden bg-black aspect-video max-w-4xl"></div>
+          <div id="classroom-video-box" class="hidden space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-500 uppercase">Ders Videosu</div>
+              <div id="video-watch-status" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                İleri sarma kapalı • Video izleme kontrolü aktif
+              </div>
+            </div>
+            <div id="classroom-video-container" class="rounded-xl overflow-hidden bg-black aspect-video max-w-4xl relative"></div>
+            <p id="video-anti-seek-note" class="text-[11px] text-slate-500">
+              YouTube ders videolarında ileri sarma engellenmiştir; videoyu baştan itibaren izlemeniz gerekir.
+            </p>
           </div>
           <div>
             <div class="text-xs font-bold text-slate-500 uppercase mb-2">Ders Metni ve Notlar</div>
@@ -1060,6 +1069,22 @@
     // 5. VARSAYILAN KATEGORİLER
     const DEFAULT_CATEGORIES = ['Kişisel Gelişim', 'Dijital Beceriler', 'İletişim ve Liderlik', 'Mesleki Gelişim'];
 
+    function normalizeSavedStudent(raw) {
+      if (!raw) return null;
+      const sicil = String(raw.sicil_no || raw.tc_no || '').trim();
+      if (!sicil && !raw.full_name) return null;
+      return {
+        full_name: raw.full_name || '',
+        sicil_no: sicil,
+        rank_title: raw.rank_title || ''
+      };
+    }
+
+    function getRecordSicil(row) {
+      if (!row) return '';
+      return String(row.sicil_no || row.tc_no || '').trim();
+    }
+
     let sb = null;
     let courses = [];
     let categories = [];
@@ -1072,21 +1097,165 @@
     let currentLesson = null;
     let currentProgress = null;
     let adminUnlocked = sessionStorage.getItem('msa_admin_ok') === '1';
+    let student = normalizeSavedStudent(JSON.parse(localStorage.getItem('msa_student') || 'null'));
 
-    function normalizeStoredStudent(raw) {
-      if (!raw) return null;
-      const sicil = raw.sicil_no || raw.tc_no || '';
-      return {
-        full_name: raw.full_name || '',
-        sicil_no: sicil,
-        rank_title: raw.rank_title || ''
-      };
+    // YouTube Anti-Seek / İzleme Kontrolü Durumu
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let pendingYtEmbed = null;
+    let videoWatchTimer = null;
+    let maxWatchedSec = 0;
+    let isYtAntiSeekActive = false;
+    let videoFinishedOnce = false;
+
+    window.onYouTubeIframeAPIReady = function() {
+      ytApiReady = true;
+      if (pendingYtEmbed) {
+        const { videoId, lessonId } = pendingYtEmbed;
+        pendingYtEmbed = null;
+        mountYouTubeAntiSeekPlayer(videoId, lessonId);
+      }
+    };
+
+    function getYouTubeVideoId(url) {
+      if (!url) return null;
+      const match = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      return match ? match[1] : null;
     }
 
-    let student = normalizeStoredStudent(JSON.parse(localStorage.getItem('msa_student') || 'null'));
+    function clearVideoWatchTracking() {
+      if (videoWatchTimer) {
+        clearInterval(videoWatchTimer);
+        videoWatchTimer = null;
+      }
+      if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+        try { ytPlayer.destroy(); } catch (_) {}
+      }
+      ytPlayer = null;
+      maxWatchedSec = 0;
+      isYtAntiSeekActive = false;
+      videoFinishedOnce = false;
+    }
 
-    function getStudentSicil(st = student) {
-      return st ? (st.sicil_no || st.tc_no || '') : '';
+    function getLessonWatchStorageKey(lessonId) {
+      const sicil = student?.sicil_no || 'guest';
+      return `msa_vid_watched_${sicil}_${lessonId}`;
+    }
+
+    function updateWatchStatusUI(message, done = false) {
+      const badge = document.getElementById('video-watch-status');
+      if (!badge) return;
+      badge.textContent = message;
+      badge.className = done
+        ? 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200'
+        : 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200';
+    }
+
+    function refreshCompleteButtonState(alreadyDone) {
+      const btn = document.getElementById('btn-complete-lesson');
+      if (!btn || !currentProgress || !currentCourse) return;
+      const todayCount = currentProgress.last_activity_date === todayISO() ? currentProgress.daily_completed_count : 0;
+      const quotaLeft = Math.max(0, currentCourse.daily_lesson_limit - todayCount);
+
+      if (alreadyDone) {
+        btn.disabled = true;
+        btn.textContent = 'Bu Ders Tamamlandı';
+        return;
+      }
+      if (quotaLeft <= 0) {
+        btn.disabled = true;
+        btn.textContent = 'Günlük Ders Limitine Ulaşıldı (Yarın Açılır)';
+        return;
+      }
+      if (isYtAntiSeekActive && !videoFinishedOnce) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-lock mr-1.5"></i>Videoyu Tamamlamadan Ders Kapanmaz';
+        return;
+      }
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-check-circle mr-1.5"></i>Dersi Tamamlandı Olarak İşaretle';
+    }
+
+    function mountYouTubeAntiSeekPlayer(videoId, lessonId) {
+      const container = document.getElementById('classroom-video-container');
+      if (!container) return;
+      isYtAntiSeekActive = true;
+      const savedSec = parseFloat(localStorage.getItem(getLessonWatchStorageKey(lessonId)) || '0') || 0;
+      maxWatchedSec = savedSec;
+
+      const completedIds = Array.isArray(currentProgress?.completed_lesson_ids) ? currentProgress.completed_lesson_ids : [];
+      const alreadyDone = completedIds.includes(lessonId);
+      videoFinishedOnce = alreadyDone;
+
+      container.innerHTML = `
+        <div id="yt-player-mount" class="w-full h-full"></div>
+        <div title="İleri sarma engellendi" class="absolute bottom-0 left-0 right-16 h-7 bg-transparent cursor-not-allowed z-10"></div>
+      `;
+
+      updateWatchStatusUI(
+        alreadyDone ? 'Ders tamamlandı • Video izlenebilir' : 'İleri sarma kapalı • Videoyu sonuna kadar izleyin',
+        alreadyDone
+      );
+
+      ytPlayer = new YT.Player('yt-player-mount', {
+        videoId,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          disablekb: 0,
+          origin: window.location.origin
+        },
+        events: {
+          onStateChange: (event) => {
+            if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+            const cur = ytPlayer.getCurrentTime();
+            if (cur > maxWatchedSec + 2.5) {
+              ytPlayer.seekTo(maxWatchedSec, true);
+              showToast('YouTube ders videolarında ileri sarma engellenmiştir.', true);
+            }
+            if (event.data === YT.PlayerState.ENDED) {
+              videoFinishedOnce = true;
+              const dur = typeof ytPlayer.getDuration === 'function' ? ytPlayer.getDuration() : maxWatchedSec;
+              maxWatchedSec = Math.max(maxWatchedSec, dur);
+              localStorage.setItem(getLessonWatchStorageKey(lessonId), String(maxWatchedSec));
+              updateWatchStatusUI('Video tamamlandı • Dersi tamamlayabilirsiniz', true);
+              refreshCompleteButtonState(alreadyDone);
+            }
+          }
+        }
+      });
+
+      videoWatchTimer = setInterval(() => {
+        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+        const state = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -1;
+        const cur = ytPlayer.getCurrentTime();
+        const dur = typeof ytPlayer.getDuration === 'function' ? ytPlayer.getDuration() : 0;
+
+        if (state === YT.PlayerState.PLAYING) {
+          if (cur > maxWatchedSec + 2.2) {
+            ytPlayer.seekTo(maxWatchedSec, true);
+            showToast('İleri sarma kapalıdır; kaldığınız yerden devam edin.', true);
+          } else {
+            maxWatchedSec = Math.max(maxWatchedSec, cur);
+            localStorage.setItem(getLessonWatchStorageKey(lessonId), String(maxWatchedSec));
+          }
+          if (!alreadyDone && dur > 0) {
+            const pct = Math.min(100, Math.round((maxWatchedSec / dur) * 100));
+            updateWatchStatusUI(`İleri sarma kapalı • İzlenen: %${pct}`, false);
+          }
+        } else if (cur > maxWatchedSec + 2.5) {
+          ytPlayer.seekTo(maxWatchedSec, true);
+        }
+
+        if (!alreadyDone && dur > 0 && maxWatchedSec >= dur - 1.5) {
+          videoFinishedOnce = true;
+          updateWatchStatusUI('Video tamamlandı • Dersi tamamlayabilirsiniz', true);
+          refreshCompleteButtonState(false);
+        }
+      }, 600);
     }
 
     function getSbCredentials() {
@@ -1163,6 +1332,7 @@
     }
 
     function switchTab(tab) {
+      clearVideoWatchTracking();
       ['catalog', 'categories', 'verify', 'contact', 'admin'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
       });
@@ -1175,7 +1345,7 @@
       }
       if (tab === 'contact' && student) {
         if (!document.getElementById('cnt-name').value) document.getElementById('cnt-name').value = student.full_name || '';
-        if (!document.getElementById('cnt-sicil').value) document.getElementById('cnt-sicil').value = getStudentSicil(student);
+        if (!document.getElementById('cnt-sicil').value) document.getElementById('cnt-sicil').value = student.sicil_no || '';
       }
       if (tab === 'admin') {
         loadCategories().then(() => {
@@ -1222,9 +1392,8 @@
       const el = document.getElementById('active-student-label');
       const logoutBtn = document.getElementById('btn-student-logout');
       const drawerLogout = document.getElementById('drawer-logout-btn');
-      const sicil = getStudentSicil(student);
-      if (student && sicil) {
-        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(student.full_name)}</strong> (Sicil No: ${escapeHtml(sicil)})`;
+      if (student) {
+        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(student.full_name)}</strong> (Sicil No: ${escapeHtml(student.sicil_no)})`;
         logoutBtn?.classList.remove('hidden');
         drawerLogout?.classList.remove('hidden');
       } else {
@@ -1235,6 +1404,7 @@
     }
 
     function logoutStudent() {
+      clearVideoWatchTracking();
       student = null;
       localStorage.removeItem('msa_student');
       currentProgress = null;
@@ -1246,7 +1416,7 @@
     function openStudentModal() {
       if (student) {
         document.getElementById('st-fullname').value = student.full_name || '';
-        document.getElementById('st-sicil').value = getStudentSicil(student);
+        document.getElementById('st-sicil').value = student.sicil_no || '';
       }
       document.getElementById('student-modal').classList.remove('hidden');
     }
@@ -1255,14 +1425,26 @@
       document.getElementById('student-modal').classList.add('hidden');
     }
 
-    async function verifyStudentStillAllowed() {
-      const sicil = getStudentSicil(student);
-      if (!student || !sicil || !REQUIRE_ALLOWLIST || !initSupabase()) return true;
-      const { data: allowed } = await sb.from('allowed_students')
-        .select('id')
-        .eq('sicil_no', sicil)
+    async function queryAllowedBySicil(sicilNo) {
+      let { data, error } = await sb.from('allowed_students')
+        .select('*')
+        .eq('sicil_no', sicilNo)
         .eq('is_active', true)
         .maybeSingle();
+      if (error && String(error.message || '').toLowerCase().includes('sicil_no')) {
+        const fallback = await sb.from('allowed_students')
+          .select('*')
+          .eq('tc_no', sicilNo)
+          .eq('is_active', true)
+          .maybeSingle();
+        data = fallback.data;
+      }
+      return data;
+    }
+
+    async function verifyStudentStillAllowed() {
+      if (!student || !REQUIRE_ALLOWLIST || !initSupabase()) return true;
+      const allowed = await queryAllowedBySicil(student.sicil_no);
       if (!allowed) {
         student = null;
         localStorage.removeItem('msa_student');
@@ -1280,11 +1462,7 @@
       const sicilNo = document.getElementById('st-sicil').value.trim();
       let rankVal = '';
       if (REQUIRE_ALLOWLIST) {
-        const { data: allowed } = await sb.from('allowed_students')
-          .select('*')
-          .eq('sicil_no', sicilNo)
-          .eq('is_active', true)
-          .maybeSingle();
+        const allowed = await queryAllowedBySicil(sicilNo);
         if (!allowed) {
           showToast('Bu Sicil No için eğitim erişim izni bulunmuyor.', true);
           return;
@@ -1669,18 +1847,31 @@
       }).join('');
     }
 
-    async function getOrCreateProgress(courseId) {
-      const sicil = getStudentSicil(student);
-      if (!student || !sicil) return null;
-      const { data } = await sb.from('user_progress')
+    async function fetchProgressBySicil(sicilNo, courseId) {
+      let { data, error } = await sb.from('user_progress')
         .select('*')
-        .eq('sicil_no', sicil)
+        .eq('sicil_no', sicilNo)
         .eq('course_id', courseId)
         .maybeSingle();
+      if (error && String(error.message || '').toLowerCase().includes('sicil_no')) {
+        const fallback = await sb.from('user_progress')
+          .select('*')
+          .eq('tc_no', sicilNo)
+          .eq('course_id', courseId)
+          .maybeSingle();
+        data = fallback.data;
+      }
+      return data;
+    }
+
+    async function getOrCreateProgress(courseId) {
+      if (!student) return null;
+      const sicilNo = student.sicil_no;
+      const data = await fetchProgressBySicil(sicilNo, courseId);
       const today = todayISO();
       if (!data) {
-        const { data: created } = await sb.from('user_progress').insert({
-          sicil_no: sicil,
+        let { data: created, error } = await sb.from('user_progress').insert({
+          sicil_no: sicilNo,
           full_name: student.full_name,
           course_id: courseId,
           completed_lesson_ids: [],
@@ -1688,7 +1879,19 @@
           last_activity_date: today,
           started_at: today
         }).select().single();
-        notifyTelegram(`Yeni Kurs Başlangıcı\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nKurs ID: ${courseId}`);
+        if (error && String(error.message || '').toLowerCase().includes('sicil_no')) {
+          const retry = await sb.from('user_progress').insert({
+            tc_no: sicilNo,
+            full_name: student.full_name,
+            course_id: courseId,
+            completed_lesson_ids: [],
+            daily_completed_count: 0,
+            last_activity_date: today,
+            started_at: today
+          }).select().single();
+          created = retry.data;
+        }
+        notifyTelegram(`Yeni Kurs Başlangıcı\nKatılımcı: ${student.full_name} (Sicil No: ${sicilNo})\nKurs ID: ${courseId}`);
         return created;
       }
       if (data.last_activity_date !== today) {
@@ -1703,6 +1906,7 @@
     }
 
     async function selectCourse(courseId) {
+      clearVideoWatchTracking();
       currentCourse = courses.find(c => c.id === courseId);
       if (!currentCourse) return;
       await verifyStudentStillAllowed();
@@ -1770,18 +1974,12 @@
     }
 
     function closeCourseDetail() {
+      clearVideoWatchTracking();
       document.getElementById('course-detail-panel').classList.add('hidden');
       document.getElementById('classroom-panel').classList.add('hidden');
       document.getElementById('hero-banner').classList.remove('hidden');
       document.getElementById('catalog-filter-bar').classList.remove('hidden');
       document.getElementById('courses-grid').classList.remove('hidden');
-    }
-
-    function getEmbedUrl(url) {
-      if (!url) return null;
-      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-      if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-      return url;
     }
 
     async function openClassroom(lessonId = null) {
@@ -1791,6 +1989,7 @@
         return;
       }
       if (!currentLessons.length) return showToast('Bu kursta ders yok.', true);
+      clearVideoWatchTracking();
       currentProgress = await getOrCreateProgress(currentCourse.id);
       const completedIds = Array.isArray(currentProgress.completed_lesson_ids) ? currentProgress.completed_lesson_ids : [];
       currentLesson = currentLessons.find(l => l.id === lessonId)
@@ -1802,12 +2001,20 @@
 
       const videoBox = document.getElementById('classroom-video-box');
       const videoCont = document.getElementById('classroom-video-container');
-      const embed = getEmbedUrl(currentLesson.video_url);
-      if (embed) {
+      const ytId = getYouTubeVideoId(currentLesson.video_url);
+
+      if (ytId) {
         videoBox.classList.remove('hidden');
-        videoCont.innerHTML = embed.includes('youtube.com/embed')
-          ? `<iframe class="w-full h-full" src="${embed}" allowfullscreen></iframe>`
-          : `<video class="w-full h-full" controls src="${escapeHtml(embed)}"></video>`;
+        if (ytApiReady && window.YT && typeof YT.Player === 'function') {
+          mountYouTubeAntiSeekPlayer(ytId, currentLesson.id);
+        } else {
+          pendingYtEmbed = { videoId: ytId, lessonId: currentLesson.id };
+          videoCont.innerHTML = `<div class="w-full h-full flex items-center justify-center text-white text-xs">YouTube oynatıcı yükleniyor...</div>`;
+        }
+      } else if (currentLesson.video_url) {
+        videoBox.classList.remove('hidden');
+        updateWatchStatusUI('Video oynatıcı aktif', false);
+        videoCont.innerHTML = `<video id="direct-lesson-video" class="w-full h-full" controls controlsList="nodownload" src="${escapeHtml(currentLesson.video_url)}"></video>`;
       } else {
         videoBox.classList.add('hidden');
         videoCont.innerHTML = '';
@@ -1818,30 +2025,23 @@
       const quotaLeft = Math.max(0, currentCourse.daily_lesson_limit - todayCount);
       document.getElementById('classroom-quota-info').textContent = `Bugün kalan ders hakkı: ${quotaLeft} / ${currentCourse.daily_lesson_limit}`;
 
-      const btn = document.getElementById('btn-complete-lesson');
-      if (alreadyDone) {
-        btn.disabled = true;
-        btn.textContent = 'Bu Ders Tamamlandı';
-      } else if (quotaLeft <= 0) {
-        btn.disabled = true;
-        btn.textContent = 'Günlük Ders Limitine Ulaşıldı (Yarın Açılır)';
-      } else {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-check-circle mr-1.5"></i>Dersi Tamamlandı Olarak İşaretle';
-      }
+      refreshCompleteButtonState(alreadyDone);
 
       document.getElementById('course-detail-panel').classList.add('hidden');
       document.getElementById('classroom-panel').classList.remove('hidden');
     }
 
     function closeClassroom() {
+      clearVideoWatchTracking();
       document.getElementById('classroom-panel').classList.add('hidden');
       selectCourse(currentCourse.id);
     }
 
     async function completeCurrentLesson() {
-      const sicil = getStudentSicil(student);
-      if (!student || !sicil || !currentCourse || !currentLesson) return;
+      if (!student || !currentCourse || !currentLesson) return;
+      if (isYtAntiSeekActive && !videoFinishedOnce) {
+        return showToast('YouTube videosunu ileri sarmadan tamamlamanız gerekir.', true);
+      }
       currentProgress = await getOrCreateProgress(currentCourse.id);
       const today = todayISO();
       const todayCount = currentProgress.last_activity_date === today ? currentProgress.daily_completed_count : 0;
@@ -1860,7 +2060,7 @@
       }).eq('id', currentProgress.id);
       if (error) return showToast(`Kaydedilemedi: ${error.message}`, true);
       showToast('Ders tamamlandı!');
-      notifyTelegram(`Ders Tamamlandı\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}`);
+      notifyTelegram(`Ders Tamamlandı\nKatılımcı: ${student.full_name} (Sicil No: ${student.sicil_no})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}`);
       closeClassroom();
     }
 
@@ -1887,7 +2087,6 @@
 
     async function submitQuiz(e) {
       e.preventDefault();
-      const sicil = getStudentSicil(student);
       let correctCount = 0;
       currentQuiz.forEach(q => {
         const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
@@ -1903,7 +2102,7 @@
       closeQuizModal();
       if (!passed) {
         showToast(`Sınav puanınız: ${score}. Geçme notu (${currentCourse.pass_score}) sağlanamadı.`, true);
-        notifyTelegram(`Sınav Geçilemedi\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nKurs: ${currentCourse.title}\nPuan: ${score}`);
+        notifyTelegram(`Sınav Geçilemedi\nKatılımcı: ${student.full_name} (Sicil No: ${student.sicil_no})\nKurs: ${currentCourse.title}\nPuan: ${score}`);
         selectCourse(currentCourse.id);
         return;
       }
@@ -1911,9 +2110,8 @@
       const today = todayISO();
       const startDate = currentProgress.started_at || today;
       const docType = currentCourse.document_type || 'Eğitim Sertifikası';
-      const { data: certRow, error } = await sb.from('certificates').upsert({
+      const certBase = {
         cert_number: certNo,
-        sicil_no: sicil,
         full_name: student.full_name,
         course_id: currentCourse.id,
         course_title: `${currentCourse.title} (${docType})`,
@@ -1924,23 +2122,44 @@
         signatory_name: currentCourse.signatory_name || 'Ms-Academia Yönetimi',
         authority_title: currentCourse.authority_title || 'Eğitim Koordinatörlüğü',
         is_valid: true
-      }, { onConflict: 'cert_number' }).select().single();
+      };
+      let { data: certRow, error } = await sb.from('certificates')
+        .upsert({ ...certBase, sicil_no: student.sicil_no }, { onConflict: 'cert_number' })
+        .select()
+        .single();
+      if (error && String(error.message || '').toLowerCase().includes('sicil_no')) {
+        const retry = await sb.from('certificates')
+          .upsert({ ...certBase, tc_no: student.sicil_no }, { onConflict: 'cert_number' })
+          .select()
+          .single();
+        certRow = retry.data;
+        error = retry.error;
+      }
       if (error) return showToast(`Belge oluşturulamadı: ${error.message}`, true);
       showToast(`Tebrikler! ${score} puan ile ${docType} oluşturuldu.`);
-      notifyTelegram(`Belge Oluşturuldu!\nKatılımcı: ${student.full_name} (Sicil No: ${sicil})\nBelge Türü: ${docType}\nBelge No: ${certNo}`);
+      notifyTelegram(`Belge Oluşturuldu!\nKatılımcı: ${student.full_name} (Sicil No: ${student.sicil_no})\nBelge Türü: ${docType}\nBelge No: ${certNo}`);
       renderCertModal(certRow, docType, currentCourse.title);
       selectCourse(currentCourse.id);
     }
 
     async function openCertificateForCurrentCourse() {
-      const sicil = getStudentSicil(student);
-      const { data } = await sb.from('certificates')
+      let { data, error } = await sb.from('certificates')
         .select('*')
-        .eq('sicil_no', sicil)
+        .eq('sicil_no', student.sicil_no)
         .eq('course_id', currentCourse.id)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (error && String(error.message || '').toLowerCase().includes('sicil_no')) {
+        const fallback = await sb.from('certificates')
+          .select('*')
+          .eq('tc_no', student.sicil_no)
+          .eq('course_id', currentCourse.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        data = fallback.data;
+      }
       if (!data) return showToast('Belge bulunamadı.', true);
       renderCertModal(data, currentCourse.document_type || 'Eğitim Sertifikası', currentCourse.title);
     }
@@ -1961,7 +2180,7 @@
       document.getElementById('cert-modal-header-title').textContent = `Ms-Academia ${heading}`;
       document.getElementById('cert-doc-heading').textContent = heading;
       document.getElementById('cert-no-val').textContent = cert.cert_number;
-      document.getElementById('cert-sicil-val').textContent = cert.sicil_no || cert.tc_no || '';
+      document.getElementById('cert-sicil-val').textContent = getRecordSicil(cert);
       document.getElementById('cert-issue-val').textContent = formatDateTR(cert.issue_date);
       document.getElementById('cert-validity-val').textContent = cert.validity_period || '3 Yıl';
       document.getElementById('cert-name-val').textContent = cert.full_name;
@@ -2002,6 +2221,7 @@
         <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-sm space-y-1.5">
           <div class="font-extrabold text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>Ms-Academia Belgesi Geçerlidir</div>
           <div><strong>Belge No:</strong> ${escapeHtml(data.cert_number)}</div>
+          <div><strong>Sicil No:</strong> ${escapeHtml(getRecordSicil(data))}</div>
           <div><strong>Katılımcı:</strong> ${escapeHtml(data.full_name)}</div>
           <div><strong>Program:</strong> ${escapeHtml(data.course_title)}</div>
           <div><strong>Tarih Aralığı:</strong> ${formatDateTR(data.start_date)} - ${formatDateTR(data.end_date)}</div>
@@ -2025,12 +2245,20 @@
       const box = document.getElementById('contact-result-box');
 
       if (initSupabase()) {
-        await sb.from('contact_messages').insert({
+        let { error } = await sb.from('contact_messages').insert({
           full_name: fullName,
           sicil_no: sicilNo || null,
           subject: subject || 'Genel Soru',
           message
         });
+        if (error && String(error.message || '').toLowerCase().includes('sicil_no')) {
+          await sb.from('contact_messages').insert({
+            full_name: fullName,
+            tc_no: sicilNo || null,
+            subject: subject || 'Genel Soru',
+            message
+          });
+        }
       }
 
       const tgText = [
@@ -2055,7 +2283,7 @@
       showToast('Mesajınız gönderildi.');
     }
 
-    // YÖNETİM İŞLEMLERİ
+    // YÖNETİM İŞLEMLERİ (allowed_students tablosunda sicil_no kullanılır)
     async function addAllowedStudent(e) {
       e.preventDefault();
       if (!initSupabase()) return;
@@ -2091,28 +2319,25 @@
     async function loadAllowedStudents() {
       if (!sb) return;
       const { data } = await sb.from('allowed_students').select('*').eq('is_active', true).order('created_at', { ascending: false });
-      const list = data || [];
+      const list = (data || []).map(row => ({ ...row, sicil_no: getRecordSicil(row) }));
       allowedStudentsCache = list;
       const badge = document.getElementById('allowed-count-badge');
       if (badge) badge.textContent = `${list.length} İzinli Kişi`;
       const box = document.getElementById('allowed-students-list');
       if (!box) return;
-      box.innerHTML = list.map(a => {
-        const aSicil = a.sicil_no || a.tc_no || '';
-        return `
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-semibold">
-            <span>${escapeHtml(aSicil)}${a.rank_title ? ` [${escapeHtml(a.rank_title)}]` : ''}${a.full_name ? ` - ${escapeHtml(a.full_name)}` : ''}</span>
-            <button type="button" onclick="removeAllowedStudent('${a.id}', '${escapeHtml(aSicil)}')" title="İzni kaldır" class="text-red-600 hover:text-red-800 ml-1 font-bold">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </span>
-        `;
-      }).join('') || '<span class="text-slate-500">Henüz izinli Sicil No eklenmemiş.</span>';
+      box.innerHTML = list.map(a => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-semibold">
+          <span>${escapeHtml(a.sicil_no)}${a.rank_title ? ` [${escapeHtml(a.rank_title)}]` : ''}${a.full_name ? ` - ${escapeHtml(a.full_name)}` : ''}</span>
+          <button type="button" onclick="removeAllowedStudent('${a.id}', '${escapeHtml(a.sicil_no)}')" title="İzni kaldır" class="text-red-600 hover:text-red-800 ml-1 font-bold">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </span>
+      `).join('') || '<span class="text-slate-500">Henüz izinli Sicil No eklenmemiş.</span>';
       renderRosterPreview();
     }
 
     function getRankBySicil(sicilNo) {
-      const found = allowedStudentsCache.find(a => String(a.sicil_no || a.tc_no || '') === String(sicilNo));
+      const found = allowedStudentsCache.find(a => String(getRecordSicil(a)) === String(sicilNo));
       return found?.rank_title || '-';
     }
 
@@ -2134,20 +2359,19 @@
       (allCourses || []).forEach(c => { courseMap[c.id] = c; });
 
       trackingRecords = prog.map((p, idx) => {
-        const pSicil = p.sicil_no || p.tc_no || '';
-        const cMatch = (certs || []).find(c => (c.sicil_no || c.tc_no || '') === pSicil && c.course_id === p.course_id);
+        const pSicil = getRecordSicil(p);
+        const cMatch = (certs || []).find(c => getRecordSicil(c) === pSicil && c.course_id === p.course_id);
         const courseObj = courseMap[p.course_id] || null;
         return {
           _idx: idx,
-          progress: p,
-          cert: cMatch || null,
+          progress: { ...p, sicil_no: pSicil },
+          cert: cMatch ? { ...cMatch, sicil_no: getRecordSicil(cMatch) } : null,
           course: courseObj
         };
       });
 
       const rows = trackingRecords.map(item => {
         const p = item.progress;
-        const pSicil = p.sicil_no || p.tc_no || '';
         const cMatch = item.cert;
         const doneCount = Array.isArray(p.completed_lesson_ids) ? p.completed_lesson_ids.length : 0;
         const courseName = item.course?.title || 'Silinmiş Kurs';
@@ -2161,7 +2385,7 @@
         return `
           <tr class="border-b border-slate-100">
             <td class="py-2 pr-3 font-bold text-slate-900">${escapeHtml(p.full_name)}</td>
-            <td class="py-2 pr-3">${escapeHtml(pSicil)}</td>
+            <td class="py-2 pr-3">${escapeHtml(p.sicil_no)}</td>
             <td class="py-2 pr-3 font-semibold text-blue-950">${escapeHtml(courseName)}</td>
             <td class="py-2 pr-3">${doneCount} ders</td>
             <td class="py-2 pr-3">${p.quiz_score !== null && p.quiz_score !== undefined ? p.quiz_score : '-'}</td>
@@ -2218,9 +2442,8 @@
       const rowsHtml = matching.length
         ? matching.map((item, i) => {
             const p = item.progress;
-            const pSicil = p.sicil_no || p.tc_no || '';
             const c = item.cert;
-            const rank = p.rank_title || getRankBySicil(pSicil);
+            const rank = p.rank_title || getRankBySicil(p.sicil_no);
             const startDate = p.started_at ? formatDateTR(p.started_at) : (c?.start_date ? formatDateTR(c.start_date) : '-');
             const endDate = p.completed_at ? formatDateTR(p.completed_at) : (c?.end_date ? formatDateTR(c.end_date) : 'Devam Ediyor');
             return `
@@ -2228,7 +2451,7 @@
                 <td class="border border-slate-300 px-2 py-2 text-center font-bold">${i + 1}</td>
                 <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(rank)}</td>
                 <td class="border border-slate-300 px-2.5 py-2 font-bold">${escapeHtml(p.full_name)}</td>
-                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(pSicil)}</td>
+                <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(p.sicil_no)}</td>
                 <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(startDate)}</td>
                 <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(endDate)}</td>
                 <td class="border border-slate-300 px-2.5 py-3"></td>
@@ -2256,9 +2479,8 @@
           <tbody>
             ${matching.length ? matching.map((item, i) => {
               const p = item.progress;
-              const pSicil = p.sicil_no || p.tc_no || '';
               const c = item.cert;
-              const rank = p.rank_title || getRankBySicil(pSicil);
+              const rank = p.rank_title || getRankBySicil(p.sicil_no);
               const startDate = p.started_at ? formatDateTR(p.started_at) : (c?.start_date ? formatDateTR(c.start_date) : '-');
               const endDate = p.completed_at ? formatDateTR(p.completed_at) : (c?.end_date ? formatDateTR(c.end_date) : 'Devam Ediyor');
               return `
@@ -2266,7 +2488,7 @@
                   <td class="py-1.5 px-2 font-bold">${i + 1}</td>
                   <td class="py-1.5 px-2">${escapeHtml(rank)}</td>
                   <td class="py-1.5 px-2 font-bold">${escapeHtml(p.full_name)}</td>
-                  <td class="py-1.5 px-2">${escapeHtml(pSicil)}</td>
+                  <td class="py-1.5 px-2">${escapeHtml(p.sicil_no)}</td>
                   <td class="py-1.5 px-2">${escapeHtml(startDate)}</td>
                   <td class="py-1.5 px-2">${escapeHtml(endDate)}</td>
                   <td class="py-1.5 px-2 text-slate-400">.............</td>
@@ -2294,8 +2516,8 @@
       const item = trackingRecords[idx];
       if (!item) return;
       const p = item.progress;
-      const pSicil = p.sicil_no || p.tc_no || '';
       const c = item.cert;
+      const pSicil = getRecordSicil(p);
       document.getElementById('edit-trk-id').value = p.id;
       document.getElementById('edit-trk-course-id').value = p.course_id || '';
       document.getElementById('edit-trk-cert-id').value = c?.id || '';
@@ -2346,6 +2568,10 @@
       };
 
       let { error: progErr } = await sb.from('user_progress').update(progPayload).eq('id', progId);
+      if (progErr && String(progErr.message || '').toLowerCase().includes('sicil_no')) {
+        const retry = await sb.from('user_progress').update({ ...progPayload, tc_no: sicilNo, sicil_no: undefined }).eq('id', progId);
+        progErr = retry.error;
+      }
       if (progErr && String(progErr.message || '').toLowerCase().includes('rank_title')) {
         const fallbackProg = { ...progPayload };
         delete fallbackProg.rank_title;
@@ -2355,7 +2581,7 @@
       if (progErr) return showToast(`Katılım kaydı güncellenemedi: ${progErr.message}`, true);
 
       if (rankTitle) {
-        const allowedMatch = allowedStudentsCache.find(a => String(a.sicil_no || a.tc_no || '') === sicilNo);
+        const allowedMatch = allowedStudentsCache.find(a => String(getRecordSicil(a)) === sicilNo);
         if (allowedMatch) {
           await sb.from('allowed_students').update({ rank_title: rankTitle, full_name: fullName }).eq('id', allowedMatch.id);
           await loadAllowedStudents();
@@ -2385,17 +2611,24 @@
           is_valid: isValid
         };
         if (certId) {
-          const { error: certErr } = await sb.from('certificates').update(certPayload).eq('id', certId);
+          let { error: certErr } = await sb.from('certificates').update(certPayload).eq('id', certId);
+          if (certErr && String(certErr.message || '').toLowerCase().includes('sicil_no')) {
+            const retry = await sb.from('certificates').update({ ...certPayload, tc_no: sicilNo, sicil_no: undefined }).eq('id', certId);
+            certErr = retry.error;
+          }
           if (certErr) return showToast(`Belge güncellenemedi: ${certErr.message}`, true);
         } else {
-          const { error: certInsErr } = await sb.from('certificates').upsert(certPayload, { onConflict: 'cert_number' });
+          let { error: certInsErr } = await sb.from('certificates').upsert(certPayload, { onConflict: 'cert_number' });
+          if (certInsErr && String(certInsErr.message || '').toLowerCase().includes('sicil_no')) {
+            const retry = await sb.from('certificates').upsert({ ...certPayload, tc_no: sicilNo, sicil_no: undefined }, { onConflict: 'cert_number' });
+            certInsErr = retry.error;
+          }
           if (certInsErr) return showToast(`Belge kaydedilemedi: ${certInsErr.message}`, true);
         }
       }
 
-      if (student && getStudentSicil(student) === sicilNo) {
+      if (student && student.sicil_no === sicilNo) {
         student.full_name = fullName;
-        student.sicil_no = sicilNo;
         if (rankTitle) student.rank_title = rankTitle;
         localStorage.setItem('msa_student', JSON.stringify(student));
         renderStudentBanner();
