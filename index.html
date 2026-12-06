@@ -105,7 +105,7 @@
         <button onclick="navigateView('categories')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition">Kategoriler</button>
         <button onclick="navigateView('my-certs')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition text-amber-200">Belgelerim</button>
         <button onclick="navigateView('verify')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition text-emerald-300">Belge Doğrula</button>
-        <button onclick="navigateView('contact')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition text-sky-300">İletişim</button>
+        <button onclick="navigateView('contact')" class="px-3 py-2 rounded-lg hover:bg-white/15 transition text-sky-300">İletişim & Başvuru</button>
         <button onclick="openAdminAccess()" class="px-3 py-2 rounded-lg hover:bg-white/15 transition text-amber-300">Yönetim</button>
       </nav>
     </div>
@@ -145,7 +145,7 @@
           <i class="fa-solid fa-circle-check w-4"></i>Belge Doğrula
         </button>
         <button onclick="closeSidebar(); navigateView('contact')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/10 text-left transition text-sky-300">
-          <i class="fa-solid fa-paper-plane w-4"></i>İletişim & Soru Sor
+          <i class="fa-solid fa-paper-plane w-4"></i>İletişim, Başvuru & Soru
         </button>
         <button onclick="closeSidebar(); openStudentModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/10 text-left transition text-slate-200">
           <i class="fa-solid fa-id-card w-4 text-teal-300"></i>Kullanıcı Girişi / Profilim
@@ -174,7 +174,7 @@
       </div>
       <div class="flex items-center gap-2">
         <button id="btn-student-login-top" onclick="openStudentModal()" class="px-3 py-1.5 rounded-md bg-blue-900 text-white font-semibold hover:bg-blue-800 transition">
-          Kullanıcı Girişi / Bilgilerim
+          Kullanıcı Girişi / Profilim
         </button>
         <button id="btn-my-certs-top" onclick="navigateView('my-certs')"
           class="hidden px-3 py-1.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 hover:bg-amber-200 font-semibold transition">
@@ -218,7 +218,7 @@
             Kategorileri İncele
           </button>
           <button onclick="navigateView('contact')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm transition">
-            Soru Sor / İletişim
+            Eğitim Başvurusu / Soru Sor
           </button>
         </div>
       </div>
@@ -438,7 +438,7 @@
       </div>
     </section>
 
-    <!-- 4. İLETİŞİM & TELEGRAM SORU PANELİ -->
+    <!-- 4. İLETİŞİM, EĞİTİM BAŞVURUSU & TELEGRAM SORU PANELİ -->
     <section id="tab-contact" class="hidden max-w-3xl mx-auto space-y-6">
       <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
         <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
@@ -446,8 +446,8 @@
             <i class="fa-solid fa-paper-plane"></i>
           </div>
           <div>
-            <h2 class="text-xl font-extrabold text-slate-900">İletişim ve Soru Gönderme Paneli</h2>
-            <p class="text-sm text-slate-600">Sorunuzu iletin; size geri dönüş sağlayabilmemiz için iletişim bilgilerinizi (isteğe bağlı) ekleyebilirsiniz.</p>
+            <h2 class="text-xl font-extrabold text-slate-900">Eğitim Katılım Başvurusu, Soru & İletişim Paneli</h2>
+            <p class="text-sm text-slate-600">Eğitimlere katılmak için sicil, rütbe, ad soyad ve gerekçenizi yazın; bilgileriniz Telegram üzerinden yönetime anında iletilir.</p>
           </div>
         </div>
 
@@ -459,50 +459,63 @@
         </div>
 
         <form onsubmit="sendContactQuestion(event)" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Sicil Numarası *</label>
+              <input id="cnt-sicil" type="text" required placeholder="Örn: 2025-B.19"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Rütbe / Unvan *</label>
+              <input id="cnt-rank" type="text" required placeholder="Örn: Başkomiser, Uzman..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Ad Soyad *</label>
               <input id="cnt-name" type="text" required placeholder="Adınız Soyadınız"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Sicil Numarası (İsteğe bağlı)</label>
-              <input id="cnt-sicil" type="text" placeholder="Örn: 2025-B.19"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">E-posta / Gmail (Dönüş için — İsteğe bağlı)</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">E-posta / Gmail (İsteğe bağlı)</label>
               <input id="cnt-email" type="email" placeholder="ornek@gmail.com"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Telefon Numarası (Dönüş için — İsteğe bağlı)</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Telefon Numarası (İsteğe bağlı)</label>
               <input id="cnt-phone" type="tel" placeholder="05XX XXX XX XX"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Birim / Unvan / Kendiniz Hakkında Kısa Not (İsteğe bağlı)</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Birim / Görev Yeri (İsteğe bağlı)</label>
               <input id="cnt-bio" type="text" placeholder="Örn: Eğitim Birimi / Vardiya Sorumlusu"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Konu</label>
-              <input id="cnt-topic" type="text" placeholder="Örn: Günlük ders limiti veya sınav"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Talep Türü / Konu</label>
+              <select id="cnt-topic" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                <option value="Eğitim Katılım Başvurusu">Eğitim Katılım Başvurusu</option>
+                <option value="Soru / Destek Talebi">Soru / Destek Talebi</option>
+                <option value="Sınav / Belge Talebi">Sınav / Belge Talebi</option>
+              </select>
             </div>
           </div>
+
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Sorunuz / Mesajınız *</label>
-            <textarea id="cnt-message" rows="4" required placeholder="Sorunuzu detaylı yazın..."
+            <label class="block text-xs font-bold text-slate-700 mb-1">Katılım Gerekçeniz / Sorunuz *</label>
+            <textarea id="cnt-message" rows="4" required placeholder="Hangi nedenden dolayı eğitimlere katılmak istediğinizi veya sorunuzu yazın..."
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
           </div>
           <p class="text-[11px] text-slate-500">
-            <i class="fa-solid fa-shield-halved mr-1 text-sky-700"></i>Telefon, e-posta ve kişisel not alanları isteğe bağlıdır; yalnızca size geri dönüş sağlamak amacıyla kullanılır.
+            <i class="fa-solid fa-shield-halved mr-1 text-sky-700"></i>Başvurunuz Telegram ve Yönetim Paneli'ne iletilir; onaylandıktan sonra siciliniz eğitim listesine eklenir.
           </p>
           <button type="submit" class="px-6 py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm transition">
-            <i class="fa-solid fa-paper-plane mr-1.5"></i>Soruyu Gönder
+            <i class="fa-solid fa-paper-plane mr-1.5"></i>Başvuruyu / Soruyu Telegram'a Gönder
           </button>
         </form>
       </div>
@@ -514,7 +527,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900">Ms-Academia Yönetici Modülü</h2>
-            <p class="text-xs sm:text-sm text-slate-600">Gelen soruları yanıtlayın, kategorileri, reklamları, izinli sicilleri, kursları ve belge şablonlarını yönetin.</p>
+            <p class="text-xs sm:text-sm text-slate-600">Başvuruları/soruları inceleyin, toplu sicil ekleyin, çoklu ve yan yana reklam ayarlayın, kurs ve belge yönetin.</p>
           </div>
           <div class="flex items-center gap-2">
             <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Yönetici Aktif</span>
@@ -522,25 +535,74 @@
           </div>
         </div>
 
-        <!-- GELEN SORULAR VE GERİ DÖNÜŞ TAKİBİ -->
+        <!-- GELEN BAŞVURULAR, SORULAR VE TEK TIKLA İZİN LİSTESİNE EKLEME -->
         <div class="bg-sky-50/60 border border-sky-200 rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-extrabold text-sm text-sky-950"><i class="fa-solid fa-comments mr-1.5"></i>Gelen Sorular ve Geri Dönüş Paneli</h3>
+            <h3 class="font-extrabold text-sm text-sky-950"><i class="fa-solid fa-comments mr-1.5"></i>Gelen Katılım Başvuruları ve Sorular</h3>
             <button onclick="loadSupportMessages()" class="px-3 py-1 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 text-xs font-bold text-sky-900">
-              <i class="fa-solid fa-rotate mr-1"></i>Soruları Yenile
+              <i class="fa-solid fa-rotate mr-1"></i>Listeyi Yenile
             </button>
           </div>
           <div id="admin-support-list" class="space-y-2 text-xs">
-            <div class="text-slate-500">Sorular yükleniyor...</div>
+            <div class="text-slate-500">Başvurular ve sorular yükleniyor...</div>
           </div>
         </div>
 
-        <!-- REKLAM ALANLARI YÖNETİMİ (ÜST / ORTA / ALT) -->
+        <!-- REKLAM ALANLARI YÖNETİMİ (AYNI ALANA BİRDEN FAZLA REKLAM + YAN YANA SÜTUN & BOYUT) -->
         <div class="bg-purple-50/60 border border-purple-200 rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-extrabold text-sm text-purple-950"><i class="fa-solid fa-rectangle-ad mr-1.5"></i>Reklam Alanları Yönetimi (Üst / Orta / Alt)</h3>
+            <h3 class="font-extrabold text-sm text-purple-950"><i class="fa-solid fa-rectangle-ad mr-1.5"></i>Reklam Alanları Yönetimi (Çoklu Reklam + Yan Yana Sütun & Boyut)</h3>
             <span id="admin-ads-count-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900">0 Reklam</span>
           </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-white border border-purple-200 rounded-xl p-3 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-700">Üst Alan:</span>
+              <div class="flex gap-1.5">
+                <select id="adm-ad-cols-top" onchange="saveAdLayoutSettings()" class="px-2 py-1 rounded border border-slate-300 font-semibold">
+                  <option value="1">1 Sütun</option>
+                  <option value="2">2 Yan Yana</option>
+                  <option value="3" selected>3 Yan Yana</option>
+                </select>
+                <select id="adm-ad-size-top" onchange="saveAdLayoutSettings()" class="px-2 py-1 rounded border border-slate-300 font-semibold">
+                  <option value="sm" selected>İnce Bant</option>
+                  <option value="md">Orta</option>
+                  <option value="lg">Geniş</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-700">Orta Alan:</span>
+              <div class="flex gap-1.5">
+                <select id="adm-ad-cols-middle" onchange="saveAdLayoutSettings()" class="px-2 py-1 rounded border border-slate-300 font-semibold">
+                  <option value="1">1 Sütun</option>
+                  <option value="2" selected>2 Yan Yana</option>
+                  <option value="3">3 Yan Yana</option>
+                </select>
+                <select id="adm-ad-size-middle" onchange="saveAdLayoutSettings()" class="px-2 py-1 rounded border border-slate-300 font-semibold">
+                  <option value="sm">İnce Bant</option>
+                  <option value="md" selected>Orta</option>
+                  <option value="lg">Geniş</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-700">Alt Alan:</span>
+              <div class="flex gap-1.5">
+                <select id="adm-ad-cols-bottom" onchange="saveAdLayoutSettings()" class="px-2 py-1 rounded border border-slate-300 font-semibold">
+                  <option value="1">1 Sütun</option>
+                  <option value="2">2 Yan Yana</option>
+                  <option value="3" selected>3 Yan Yana</option>
+                </select>
+                <select id="adm-ad-size-bottom" onchange="saveAdLayoutSettings()" class="px-2 py-1 rounded border border-slate-300 font-semibold">
+                  <option value="sm" selected>İnce Bant</option>
+                  <option value="md">Orta</option>
+                  <option value="lg">Geniş</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           <form onsubmit="addAdBanner(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <select id="adm-ad-pos" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
               <option value="top">Üst Alan (Header Altı)</option>
@@ -578,21 +640,39 @@
           <div id="admin-categories-list" class="flex flex-wrap gap-2 pt-1"></div>
         </div>
 
-        <!-- İZİNLİ KATILIMCI (SİCİL NO) EKLEME VE KALDIRMA -->
+        <!-- İZİNLİ KATILIMCI (SİCİL NO) TEKLİ VE 100+ TOPLU EKLEME -->
         <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-extrabold text-sm text-blue-950"><i class="fa-solid fa-user-plus mr-1.5"></i>Eğitime Girebilecek İzinli Sicil No Yönetimi</h3>
+            <h3 class="font-extrabold text-sm text-blue-950"><i class="fa-solid fa-user-plus mr-1.5"></i>Eğitime Girebilecek İzinli Sicil No Yönetimi (Tekli & 100+ Toplu)</h3>
             <span id="allowed-count-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900">0 İzinli Kişi</span>
           </div>
-          <form onsubmit="addAllowedStudent(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <form onsubmit="addAllowedStudent(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <input id="adm-allow-sicil" type="text" required placeholder="Sicil No (Örn: 2025-B.19)"
               class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm uppercase" />
-            <input id="adm-allow-name" type="text" placeholder="Katılımcı Ad Soyad (Not)"
+            <input id="adm-allow-rank" type="text" placeholder="Rütbe / Unvan (İsteğe bağlı)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            <input id="adm-allow-name" type="text" placeholder="Ad Soyad (Not)"
               class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold">
               İzin Listesine Ekle
             </button>
           </form>
+
+          <form onsubmit="addBulkAllowedStudents(event)" class="space-y-2 pt-3 border-t border-blue-200/80">
+            <label class="block text-xs font-bold text-blue-950">
+              Toplu Sicil Ekleme (100+ Kişi — Her satıra 1 kişi: <span class="font-mono">SİCİL - AD SOYAD - RÜTBE</span>)
+            </label>
+            <textarea id="adm-bulk-sicil" rows="5" required
+              placeholder="2025-B.19 - Ahmet Yılmaz - Başkomiser&#10;2025-B.20 - Ayşe Kaya - Uzman&#10;2025-B.21 - Mehmet Demir - Memur"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-600">Ayraç olarak <code>-</code>, <code>|</code>, <code>;</code>, virgül veya sekme kullanabilirsiniz.</span>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0">
+                <i class="fa-solid fa-users mr-1"></i>Toplu Sicil Ekle
+              </button>
+            </div>
+          </form>
+
           <div id="allowed-students-list" class="text-xs text-slate-700 flex flex-wrap gap-2 pt-1"></div>
         </div>
 
@@ -690,7 +770,7 @@
           <div class="sm:col-span-2 lg:col-span-4">
             <label class="block text-xs font-bold text-slate-700 mb-1">Kurs Açıklaması *</label>
             <textarea id="adm-course-desc" rows="2" required placeholder="Eğitim açıklaması..."
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
           </div>
           <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm">
@@ -1004,44 +1084,58 @@
     </div>
   </div>
 
-  <!-- KATILIMCI GİRİŞ & PROFİL BİLGİLERİ MODALI -->
+  <!-- KATILIMCI HIZLI GİRİŞ & PROFİL BİLGİLERİ MODALI -->
   <div id="student-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="font-extrabold text-lg text-slate-900">Kullanıcı Girişi ve İletişim Bilgileri</h3>
-          <p class="text-xs text-slate-500">İletişim bilgileri isteğe bağlıdır; soru sorduğunuzda size dönüş yapabilmemiz için kullanılır.</p>
+          <h3 class="font-extrabold text-lg text-slate-900">Kullanıcı Girişi ve Profil Bilgileri</h3>
+          <p class="text-xs text-slate-500">Sicil, Rütbe ve Ad Soyad ile hızlı giriş yapın; ek profil/iletişim bilgilerinizi aşağıdan dilediğiniz zaman güncelleyin.</p>
         </div>
         <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form onsubmit="saveStudentProfile(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Ad Soyad *</label>
-          <input id="st-fullname" type="text" required placeholder="Adınız Soyadınız"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Sicil Numarası *</label>
           <input id="st-sicil" type="text" required placeholder="Örn: 2025-B.19"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">E-posta / Gmail (İsteğe bağlı)</label>
-          <input id="st-email" type="email" placeholder="ornek@gmail.com"
+          <label class="block text-xs font-bold text-slate-700 mb-1">Rütbe / Unvan *</label>
+          <input id="st-rank" type="text" required placeholder="Örn: Başkomiser, Uzman, Memur..."
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Telefon Numarası (İsteğe bağlı)</label>
-          <input id="st-phone" type="tel" placeholder="05XX XXX XX XX"
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ad Soyad *</label>
+          <input id="st-fullname" type="text" required placeholder="Adınız Soyadınız"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Birim / Unvan / Kendiniz Hakkında Kısa Not (İsteğe bağlı)</label>
-          <textarea id="st-bio" rows="2" placeholder="Örn: Eğitim birimi personeli, sertifika ve sınav takibi için kayıt oldum."
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-        </div>
+
+        <details class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <summary class="cursor-pointer text-xs font-bold text-slate-800 select-none">
+            Profil & İletişim Bilgilerim (E-posta, Telefon, Not — İsteğe bağlı)
+          </summary>
+          <div class="space-y-3 mt-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">E-posta / Gmail</label>
+              <input id="st-email" type="email" placeholder="ornek@gmail.com"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Telefon Numarası</label>
+              <input id="st-phone" type="tel" placeholder="05XX XXX XX XX"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Birim / Unvan / Kendiniz Hakkında Kısa Not</label>
+              <textarea id="st-bio" rows="2" placeholder="Örn: Eğitim birimi personeli, sertifika ve sınav takibi için kayıt oldum."
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+            </div>
+          </div>
+        </details>
+
         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm">
-          Bilgileri Kaydet ve Giriş Yap
+          Giriş Yap / Bilgileri Kaydet
         </button>
       </form>
     </div>
@@ -1082,7 +1176,7 @@
     const DEFAULT_SB_KEY = 'sb_publishable_yOYQ53T5tj9mY9ScnpHCGQ_6Pv-m0tV';
     // 2. YÖNETİCİ ŞİFRESİ
     const DEFAULT_ADMIN_PASS = '194639bbb';
-    // 3. SADECE İZİNLİ T.C.'LER GİREBİLSİN Mİ? (true = evet, false = herkes)
+    // 3. SADECE İZİNLİ SİCİLLER GİREBİLSİN Mİ? (true = evet, false = herkes)
     const REQUIRE_ALLOWLIST = true;
     // 4. TELEGRAM BİLDİRİM AYARLARI
     const TG_BOT_TOKEN = '9238868792:AAEpLAt6GUgBhkQazWEnjKyo_Ews1bcnchY';
@@ -1365,11 +1459,13 @@
     function prefillContactFormFromStudent() {
       if (!student) return;
       const nameEl = document.getElementById('cnt-name');
+      const rankEl = document.getElementById('cnt-rank');
       const sicilEl = document.getElementById('cnt-sicil');
       const emailEl = document.getElementById('cnt-email');
       const phoneEl = document.getElementById('cnt-phone');
       const bioEl = document.getElementById('cnt-bio');
       if (nameEl && !nameEl.value) nameEl.value = student.full_name || '';
+      if (rankEl && !rankEl.value) rankEl.value = student.rank || '';
       if (sicilEl && !sicilEl.value) sicilEl.value = student.sicil_no || '';
       if (emailEl && !emailEl.value) emailEl.value = student.email || '';
       if (phoneEl && !phoneEl.value) phoneEl.value = student.phone || '';
@@ -1387,6 +1483,7 @@
         prefillContactFormFromStudent();
       }
       if (tab === 'admin') {
+        syncAdLayoutControls();
         loadSupportMessages();
         loadAdsAdmin();
         populateAdminCategories();
@@ -1464,6 +1561,11 @@
       showToast('Yönetici oturumu kilitlendi.');
     }
 
+    function formatDisplayName(st) {
+      if (!st) return '';
+      return [st.rank, st.full_name].filter(Boolean).join(' ').trim();
+    }
+
     function renderStudentBanner() {
       const el = document.getElementById('active-student-label');
       const sidebarEl = document.getElementById('sidebar-student-status');
@@ -1473,17 +1575,18 @@
       const sidebarLogoutBtn = document.getElementById('sidebar-logout-btn');
 
       if (student) {
+        const displayName = formatDisplayName(student);
         const extra = [student.email, student.phone].filter(Boolean).join(' • ');
-        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(student.full_name)}</strong> (Sicil: ${escapeHtml(student.sicil_no)})${extra ? ` <span class="text-slate-500">• ${escapeHtml(extra)}</span>` : ''}`;
-        if (sidebarEl) sidebarEl.textContent = `${student.full_name} (${student.sicil_no})`;
-        if (topLoginBtn) topLoginBtn.textContent = 'Profil / İletişim Bilgilerim';
+        el.innerHTML = `<strong class="text-slate-900">${escapeHtml(displayName)}</strong> (Sicil: ${escapeHtml(student.sicil_no)})${extra ? ` <span class="text-slate-500">• ${escapeHtml(extra)}</span>` : ''}`;
+        if (sidebarEl) sidebarEl.textContent = `${displayName} (${student.sicil_no})`;
+        if (topLoginBtn) topLoginBtn.textContent = 'Profil / Bilgilerim';
         topLogoutBtn?.classList.remove('hidden');
         topCertsBtn?.classList.remove('hidden');
         sidebarLogoutBtn?.classList.remove('hidden');
       } else {
         el.textContent = 'Henüz giriş yapılmadı';
         if (sidebarEl) sidebarEl.textContent = 'Oturum kapalı';
-        if (topLoginBtn) topLoginBtn.textContent = 'Kullanıcı Girişi / Bilgilerim';
+        if (topLoginBtn) topLoginBtn.textContent = 'Kullanıcı Girişi / Profilim';
         topLogoutBtn?.classList.add('hidden');
         topCertsBtn?.classList.add('hidden');
         sidebarLogoutBtn?.classList.add('hidden');
@@ -1502,10 +1605,18 @@
     function openStudentModal() {
       if (student) {
         document.getElementById('st-fullname').value = student.full_name || '';
+        document.getElementById('st-rank').value = student.rank || '';
         document.getElementById('st-sicil').value = student.sicil_no || '';
         document.getElementById('st-email').value = student.email || '';
         document.getElementById('st-phone').value = student.phone || '';
         document.getElementById('st-bio').value = student.bio || '';
+      } else {
+        document.getElementById('st-fullname').value = '';
+        document.getElementById('st-rank').value = '';
+        document.getElementById('st-sicil').value = '';
+        document.getElementById('st-email').value = '';
+        document.getElementById('st-phone').value = '';
+        document.getElementById('st-bio').value = '';
       }
       document.getElementById('student-modal').classList.remove('hidden');
     }
@@ -1535,6 +1646,7 @@
       if (!initSupabase()) return showToast('Supabase bağlantısı yok.', true);
 
       const fullName = document.getElementById('st-fullname').value.trim();
+      const rank = document.getElementById('st-rank').value.trim();
       const sicilNo = normalizeSicil(document.getElementById('st-sicil').value);
       const email = document.getElementById('st-email').value.trim() || null;
       const phone = document.getElementById('st-phone').value.trim() || null;
@@ -1549,35 +1661,47 @@
           .maybeSingle();
 
         if (!allowed) {
-          showToast('Bu sicil numarası için eğitim erişim izni bulunmuyor.', true);
+          showToast('Bu sicil numarası henüz izin listesinde değil. İletişim / Başvuru sekmesinden talep gönderebilirsiniz.', true);
           return;
         }
 
         await sb.from('allowed_students').update({
           full_name: fullName,
-          email,
-          phone,
-          bio
+          rank: rank || allowed.rank || null,
+          email: email !== null ? email : allowed.email,
+          phone: phone !== null ? phone : allowed.phone,
+          bio: bio !== null ? bio : allowed.bio
         }).eq('id', allowed.id);
       }
 
-      await sb.from('user_progress').update({
+      const existing = student && normalizeSicil(student.sicil_no) === sicilNo ? student : {};
+      student = {
         full_name: fullName,
-        email,
-        phone,
-        bio
+        rank: rank || existing.rank || '',
+        sicil_no: sicilNo,
+        email: email !== null ? email : (existing.email || null),
+        phone: phone !== null ? phone : (existing.phone || null),
+        bio: bio !== null ? bio : (existing.bio || null)
+      };
+
+      await sb.from('user_progress').update({
+        full_name: formatDisplayName(student),
+        email: student.email,
+        phone: student.phone,
+        bio: student.bio
       }).eq('sicil_no', sicilNo);
 
-      student = { full_name: fullName, sicil_no: sicilNo, email, phone, bio };
       localStorage.setItem('msa_student', JSON.stringify(student));
       renderStudentBanner();
       closeStudentModal();
-      showToast('Bilgileriniz kaydedildi ve giriş yapıldı!');
+      showToast(`Hoş geldiniz, ${formatDisplayName(student)}!`);
       notifyTelegram(
-        `🎓 Katılımcı Girişi / Profil Güncelleme\nAd Soyad: ${fullName}\nSicil No: ${sicilNo}` +
-        (email ? `\nE-posta: ${email}` : '') +
-        (phone ? `\nTelefon: ${phone}` : '') +
-        (bio ? `\nNot: ${bio}` : '')
+        `🎓 Katılımcı Girişi / Profil Güncelleme\nAd Soyad: ${fullName}` +
+        (rank ? `\nRütbe: ${rank}` : '') +
+        `\nSicil No: ${sicilNo}` +
+        (student.email ? `\nE-posta: ${student.email}` : '') +
+        (student.phone ? `\nTelefon: ${student.phone}` : '') +
+        (student.bio ? `\nNot: ${student.bio}` : '')
       );
       if (currentCourse) selectCourse(currentCourse.id);
     }
@@ -1601,26 +1725,90 @@
       }
     }
 
-    // REKLAM YÖNETİMİ VE GÖSTERİMİ
+    // REKLAM YÖNETİMİ VE ÇOKLU / YAN YANA / BOYUT GÖSTERİMİ
+    function getAdLayoutConfig() {
+      try {
+        return JSON.parse(localStorage.getItem('msa_ad_layout') || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function syncAdLayoutControls() {
+      const cfg = getAdLayoutConfig();
+      const defaults = {
+        top: { cols: '3', size: 'sm' },
+        middle: { cols: '2', size: 'md' },
+        bottom: { cols: '3', size: 'sm' }
+      };
+      ['top', 'middle', 'bottom'].forEach(pos => {
+        const colsEl = document.getElementById(`adm-ad-cols-${pos}`);
+        const sizeEl = document.getElementById(`adm-ad-size-${pos}`);
+        if (colsEl) colsEl.value = cfg[pos]?.cols || defaults[pos].cols;
+        if (sizeEl) sizeEl.value = cfg[pos]?.size || defaults[pos].size;
+      });
+    }
+
+    function saveAdLayoutSettings() {
+      const cfg = {
+        top: {
+          cols: document.getElementById('adm-ad-cols-top')?.value || '3',
+          size: document.getElementById('adm-ad-size-top')?.value || 'sm'
+        },
+        middle: {
+          cols: document.getElementById('adm-ad-cols-middle')?.value || '2',
+          size: document.getElementById('adm-ad-size-middle')?.value || 'md'
+        },
+        bottom: {
+          cols: document.getElementById('adm-ad-cols-bottom')?.value || '3',
+          size: document.getElementById('adm-ad-size-bottom')?.value || 'sm'
+        }
+      };
+      localStorage.setItem('msa_ad_layout', JSON.stringify(cfg));
+      loadPublicAds();
+      showToast('Reklam yerleşim ve boyut ayarları güncellendi.');
+    }
+
     async function loadPublicAds() {
       if (!initSupabase()) return;
       const { data } = await sb.from('ads').select('*').eq('is_active', true).order('created_at', { ascending: false });
       const list = data || [];
+      const cfg = getAdLayoutConfig();
+      const colsMap = {
+        '1': 'grid-cols-1',
+        '2': 'grid-cols-1 sm:grid-cols-2',
+        '3': 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+      };
+      const sizeMap = {
+        sm: 'max-h-28',
+        md: 'max-h-40',
+        lg: 'max-h-56'
+      };
+
       ['top', 'middle', 'bottom'].forEach(pos => {
         const slot = document.getElementById(`ad-slot-${pos}`);
         if (!slot) return;
-        const ad = list.find(a => a.position === pos);
-        if (!ad) {
+        const posAds = list.filter(a => a.position === pos);
+        if (!posAds.length) {
           slot.classList.add('hidden');
           slot.innerHTML = '';
           return;
         }
-        const imgTag = `<img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title)}" class="w-full max-h-36 object-cover rounded-2xl border border-slate-200 shadow-sm" />`;
+        const gridCls = colsMap[cfg[pos]?.cols || '3'] || colsMap['3'];
+        const imgCls = sizeMap[cfg[pos]?.size || 'sm'] || sizeMap.sm;
         slot.classList.remove('hidden');
         slot.innerHTML = `
-          <div class="relative">
-            <span class="absolute top-2 right-2 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-semibold">Sponsor / Duyuru</span>
-            ${ad.target_url ? `<a href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener noreferrer">${imgTag}</a>` : imgTag}
+          <div class="grid ${gridCls} gap-3">
+            ${posAds.map(ad => {
+              const card = `
+                <div class="relative bg-white border border-slate-200 rounded-2xl p-2 shadow-sm flex items-center justify-center h-full">
+                  <span class="absolute top-2 right-2 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-semibold">${escapeHtml(ad.title || 'Sponsor / Duyuru')}</span>
+                  <img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || '')}" class="w-full ${imgCls} object-contain rounded-xl" />
+                </div>`;
+              return ad.target_url
+                ? `<a href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener noreferrer" class="block h-full">${card}</a>`
+                : `<div class="h-full">${card}</div>`;
+            }).join('')}
           </div>
         `;
       });
@@ -1639,7 +1827,7 @@
       const { error } = await sb.from('ads').insert(payload);
       if (error) return showToast('Reklam eklenemedi: ' + error.message, true);
       e.target.reset();
-      showToast('Reklam alanı eklendi.');
+      showToast('Reklam eklendi.');
       await loadAdsAdmin();
       await loadPublicAds();
     }
@@ -1855,6 +2043,7 @@
     async function getOrCreateProgress(courseId) {
       if (!student) return null;
       const cleanSicil = normalizeSicil(student.sicil_no);
+      const displayName = formatDisplayName(student);
       const { data } = await sb.from('user_progress')
         .select('*')
         .eq('sicil_no', cleanSicil)
@@ -1865,7 +2054,7 @@
       if (!data) {
         const { data: created } = await sb.from('user_progress').insert({
           sicil_no: cleanSicil,
-          full_name: student.full_name,
+          full_name: displayName,
           email: student.email || null,
           phone: student.phone || null,
           bio: student.bio || null,
@@ -1876,7 +2065,7 @@
           last_activity_date: today,
           started_at: today
         }).select().single();
-        notifyTelegram(`📌 Yeni Kurs Başlangıcı\nKatılımcı: ${student.full_name} (Sicil: ${cleanSicil})\nKurs: ${currentCourse?.title || courseId}`);
+        notifyTelegram(`📌 Yeni Kurs Başlangıcı\nKatılımcı: ${displayName} (Sicil: ${cleanSicil})\nKurs: ${currentCourse?.title || courseId}`);
         return created;
       }
 
@@ -2064,8 +2253,9 @@
         document.getElementById('classroom-quota-info').textContent = `Bugün kalan ders hakkı: ${currentQuotaLeft} / ${currentCourse.daily_lesson_limit}`;
         updateCompleteButtonState();
 
+        const displayName = formatDisplayName(student);
         showToast(isAuto ? 'Video tamamlandı ve ders otomatik işaretlendi!' : 'Ders başarı ile tamamlandı!');
-        notifyTelegram(`✅ Ders Tamamlandı\nKatılımcı: ${student.full_name} (${student.sicil_no})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}\nİlerleme: ${completedIds.length}/${currentLessons.length}`);
+        notifyTelegram(`✅ Ders Tamamlandı\nKatılımcı: ${displayName} (${student.sicil_no})\nKurs: ${currentCourse.title}\nDers: ${currentLesson.title}\nİlerleme: ${completedIds.length}/${currentLessons.length}`);
 
         if (!isAuto) {
           closeClassroom();
@@ -2108,6 +2298,7 @@
       const score = Math.round((correctCount / currentQuiz.length) * 100);
       const passed = score >= currentCourse.pass_score;
       const nextAttempt = (currentProgress?.quiz_attempts || 0) + 1;
+      const displayName = formatDisplayName(student);
 
       await sb.from('user_progress').update({
         quiz_score: score,
@@ -2120,7 +2311,7 @@
 
       if (!passed) {
         showToast(`Sınav puanınız: ${score}. Geçme notu (${currentCourse.pass_score}) sağlanamadı.`, true);
-        notifyTelegram(`❌ Sınav Geçilemedi\nKatılımcı: ${student.full_name} (${student.sicil_no})\nKurs: ${currentCourse.title}\nPuan: ${score} (Deneme: ${nextAttempt})`);
+        notifyTelegram(`❌ Sınav Geçilemedi\nKatılımcı: ${displayName} (${student.sicil_no})\nKurs: ${currentCourse.title}\nPuan: ${score} (Deneme: ${nextAttempt})`);
         selectCourse(currentCourse.id);
         return;
       }
@@ -2134,7 +2325,7 @@
       const { data: certRow, error } = await sb.from('certificates').upsert({
         cert_number: certNo,
         sicil_no: cleanSicil,
-        full_name: student.full_name,
+        full_name: displayName,
         course_id: currentCourse.id,
         course_title: `${currentCourse.title} (${docType})`,
         start_date: startDate,
@@ -2148,7 +2339,7 @@
 
       if (error) return showToast('Belge oluşturulamadı: ' + error.message, true);
       showToast(`Tebrikler! ${score} puan ile ${docType} oluşturuldu.`);
-      notifyTelegram(`🏆 Belge Oluşturuldu!\nKatılımcı: ${student.full_name} (Sicil: ${cleanSicil})\nKurs: ${currentCourse.title}\nBelge Türü: ${docType}\nBelge No: ${certNo}\nPuan: ${score}`);
+      notifyTelegram(`🏆 Belge Oluşturuldu!\nKatılımcı: ${displayName} (Sicil: ${cleanSicil})\nKurs: ${currentCourse.title}\nBelge Türü: ${docType}\nBelge No: ${certNo}\nPuan: ${score}`);
       renderCertModal(certRow, currentCourse);
       selectCourse(currentCourse.id);
     }
@@ -2302,12 +2493,15 @@
     async function sendContactQuestion(e) {
       e.preventDefault();
       const name = document.getElementById('cnt-name').value.trim();
+      const rank = document.getElementById('cnt-rank').value.trim();
       const sicil = normalizeSicil(document.getElementById('cnt-sicil').value) || null;
       const email = document.getElementById('cnt-email').value.trim() || null;
       const phone = document.getElementById('cnt-phone').value.trim() || null;
       const bio = document.getElementById('cnt-bio').value.trim() || null;
-      const topic = document.getElementById('cnt-topic').value.trim() || 'Genel Soru';
+      const topic = document.getElementById('cnt-topic').value.trim() || 'Eğitim Katılım Başvurusu';
       const message = document.getElementById('cnt-message').value.trim();
+
+      const combinedBio = [rank ? `Rütbe: ${rank}` : '', bio ? `Birim: ${bio}` : ''].filter(Boolean).join(' • ') || null;
 
       if (initSupabase()) {
         await sb.from('support_messages').insert({
@@ -2315,7 +2509,7 @@
           sicil_no: sicil,
           email,
           phone,
-          bio,
+          bio: combinedBio,
           topic,
           message,
           status: 'Bekliyor'
@@ -2323,23 +2517,24 @@
       }
 
       const text =
-        `📩 Ms-Academia Yeni Soru / İletişim\n` +
-        `Ad Soyad: ${name}\n` +
+        `📩 Ms-Academia Yeni Başvuru / Soru\n` +
         `Sicil No: ${sicil || 'Belirtilmedi'}\n` +
-        `E-posta: ${email || 'Belirtilmedi'}\n` +
-        `Telefon: ${phone || 'Belirtilmedi'}\n` +
-        (bio ? `Birim / Not: ${bio}\n` : '') +
+        `Rütbe / Unvan: ${rank || 'Belirtilmedi'}\n` +
+        `Ad Soyad: ${name}\n` +
         `Konu: ${topic}\n` +
-        `Mesaj: ${message}`;
+        (bio ? `Birim: ${bio}\n` : '') +
+        (email ? `E-posta: ${email}\n` : '') +
+        (phone ? `Telefon: ${phone}\n` : '') +
+        `Gerekçe / Mesaj: ${message}`;
 
       const ok = await notifyTelegram(text);
       e.target.reset();
       prefillContactFormFromStudent();
 
       if (!ok) {
-        return showToast('Sorunuz yönetim paneline kaydedildi (Telegram bot ayarı yapıldığında bota da düşer).');
+        return showToast('Başvurunuz / sorunuz yönetim paneline kaydedildi.');
       }
-      showToast('Sorunuz iletişim bilgilerinizle birlikte Telegram ve yönetim paneline iletildi!');
+      showToast('Bilgileriniz ve katılım gerekçeniz Telegram ve yönetim paneline iletildi!');
     }
 
     function formatWhatsAppUrl(phone) {
@@ -2350,18 +2545,42 @@
       return `https://wa.me/90${digits}`;
     }
 
+    async function approveApplicantToAllowlist(sicilNo, fullName, bioText, msgId) {
+      if (!initSupabase()) return;
+      const cleanSicil = normalizeSicil(sicilNo);
+      if (!cleanSicil) return showToast('Geçerli bir sicil numarası bulunamadı.', true);
+
+      const rankMatch = String(bioText || '').match(/Rütbe:\s*([^•]+)/i);
+      const parsedRank = rankMatch ? rankMatch[1].trim() : null;
+
+      const { error } = await sb.from('allowed_students').upsert({
+        sicil_no: cleanSicil,
+        full_name: fullName || null,
+        rank: parsedRank,
+        is_active: true
+      }, { onConflict: 'sicil_no' });
+
+      if (error) return showToast('İzin listesine eklenemedi: ' + error.message, true);
+      if (msgId) {
+        await sb.from('support_messages').update({ status: 'Yanıtlandı' }).eq('id', msgId);
+      }
+      showToast(`${cleanSicil} sicil numarası izinli listeye eklendi!`);
+      await loadAllowedStudents();
+      await loadSupportMessages();
+    }
+
     async function loadSupportMessages() {
       if (!initSupabase()) return;
       const box = document.getElementById('admin-support-list');
       if (!box) return;
       const { data, error } = await sb.from('support_messages').select('*').order('created_at', { ascending: false }).limit(50);
       if (error) {
-        box.innerHTML = `<div class="text-red-700">Sorular yüklenemedi: ${escapeHtml(error.message)}</div>`;
+        box.innerHTML = `<div class="text-red-700">Kayıtlar yüklenemedi: ${escapeHtml(error.message)}</div>`;
         return;
       }
       const list = data || [];
       if (!list.length) {
-        box.innerHTML = '<div class="text-slate-500">Henüz gelen soru bulunmuyor.</div>';
+        box.innerHTML = '<div class="text-slate-500">Henüz gelen başvuru veya soru bulunmuyor.</div>';
         return;
       }
       box.innerHTML = list.map(m => {
@@ -2377,16 +2596,21 @@
                 </span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                ${m.email ? `<a href="mailto:${escapeHtml(m.email)}?subject=${encodeURIComponent('Ms-Academia Yanıt: ' + (m.topic || 'Sorunuz'))}" class="px-2.5 py-1 rounded-lg bg-blue-900 text-white font-bold hover:bg-blue-800"><i class="fa-solid fa-envelope mr-1"></i>E-posta Yaz</a>` : ''}
-                ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>` : ''}
-                ${!isDone ? `<button type="button" onclick="markSupportAnswered('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">Yanıtlandı İşaretle</button>` : ''}
+                ${m.sicil_no ? `
+                  <button type="button" onclick="approveApplicantToAllowlist('${escapeJs(m.sicil_no)}', '${escapeJs(m.full_name)}', '${escapeJs(m.bio || '')}', '${m.id}')"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold">
+                    <i class="fa-solid fa-user-check mr-1"></i>İzin Listesine Ekle
+                  </button>` : ''}
+                ${m.email ? `<a href="mailto:${escapeHtml(m.email)}?subject=${encodeURIComponent('Ms-Academia Yanıt: ' + (m.topic || 'Başvurunuz'))}" class="px-2.5 py-1 rounded-lg bg-blue-900 text-white font-bold hover:bg-blue-800"><i class="fa-solid fa-envelope mr-1"></i>E-posta</a>` : ''}
+                ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white font-bold hover:bg-teal-800"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>` : ''}
+                ${!isDone ? `<button type="button" onclick="markSupportAnswered('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">Onaylandı / Yanıtlandı</button>` : ''}
                 <button type="button" onclick="deleteSupportMessage('${m.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold" title="Sil"><i class="fa-solid fa-trash"></i></button>
               </div>
             </div>
             <div class="text-[11px] text-slate-600 flex flex-wrap gap-3">
+              ${m.bio ? `<span><strong>Bilgi:</strong> ${escapeHtml(m.bio)}</span>` : ''}
               <span><strong>E-posta:</strong> ${escapeHtml(m.email || '-')}</span>
               <span><strong>Telefon:</strong> ${escapeHtml(m.phone || '-')}</span>
-              ${m.bio ? `<span><strong>Not / Birim:</strong> ${escapeHtml(m.bio)}</span>` : ''}
             </div>
             <div class="text-slate-800 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
               <strong>[${escapeHtml(m.topic || 'Genel')}]</strong> ${escapeHtml(m.message)}
@@ -2399,7 +2623,7 @@
     async function markSupportAnswered(id) {
       const { error } = await sb.from('support_messages').update({ status: 'Yanıtlandı' }).eq('id', id);
       if (error) return showToast('Güncellenemedi: ' + error.message, true);
-      showToast('Soru yanıtlandı olarak işaretlendi.');
+      showToast('Kayıt yanıtlandı olarak işaretlendi.');
       loadSupportMessages();
     }
 
@@ -2415,12 +2639,52 @@
       e.preventDefault();
       if (!initSupabase()) return;
       const sicilNo = normalizeSicil(document.getElementById('adm-allow-sicil').value);
-      const fullName = document.getElementById('adm-allow-name').value.trim();
+      const rank = document.getElementById('adm-allow-rank')?.value.trim() || null;
+      const fullName = document.getElementById('adm-allow-name').value.trim() || null;
       if (!sicilNo) return showToast('Sicil numarası boş olamaz.', true);
-      const { error } = await sb.from('allowed_students').upsert({ sicil_no: sicilNo, full_name: fullName || null, is_active: true }, { onConflict: 'sicil_no' });
+      const { error } = await sb.from('allowed_students').upsert({
+        sicil_no: sicilNo,
+        rank,
+        full_name: fullName,
+        is_active: true
+      }, { onConflict: 'sicil_no' });
       if (error) return showToast('Eklenemedi: ' + error.message, true);
       e.target.reset();
       showToast('İzinli sicil numarası eklendi!');
+      loadAllowedStudents();
+    }
+
+    async function addBulkAllowedStudents(e) {
+      e.preventDefault();
+      if (!initSupabase()) return;
+      const raw = document.getElementById('adm-bulk-sicil')?.value || '';
+      const rowsMap = new Map();
+
+      raw.split(/\r?\n/).forEach(line => {
+        const clean = line.trim();
+        if (!clean || clean.startsWith('#')) return;
+        const parts = clean.split(/\s*[-|;,]\s*|\t+/).map(p => p.trim()).filter(Boolean);
+        const sicilNo = normalizeSicil(parts[0]);
+        if (!sicilNo) return;
+        rowsMap.set(sicilNo, {
+          sicil_no: sicilNo,
+          full_name: parts[1] || null,
+          rank: parts[2] || null,
+          is_active: true
+        });
+      });
+
+      const rows = Array.from(rowsMap.values());
+      if (!rows.length) return showToast('Geçerli sicil satırı bulunamadı.', true);
+
+      for (let i = 0; i < rows.length; i += 100) {
+        const chunk = rows.slice(i, i + 100);
+        const { error } = await sb.from('allowed_students').upsert(chunk, { onConflict: 'sicil_no' });
+        if (error) return showToast('Toplu ekleme hatası: ' + error.message, true);
+      }
+
+      document.getElementById('adm-bulk-sicil').value = '';
+      showToast(`${rows.length} sicil izinli listeye eklendi!`);
       loadAllowedStudents();
     }
 
@@ -2440,15 +2704,18 @@
       if (badge) badge.textContent = `${list.length} İzinli Kişi`;
       const box = document.getElementById('allowed-students-list');
       if (!box) return;
-      box.innerHTML = list.map(a => `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-semibold">
-          <span>${escapeHtml(a.sicil_no)}${a.full_name ? ' — ' + escapeHtml(a.full_name) : ''}${a.phone ? ' (' + escapeHtml(a.phone) + ')' : ''}</span>
-          <button type="button" onclick="removeAllowedStudent('${a.id}', '${escapeJs(a.sicil_no)}')" title="İzni Kaldır"
-            class="text-red-600 hover:text-red-800 ml-1 font-bold">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </span>
-      `).join('') || '<span class="text-slate-500">Henüz izinli sicil numarası eklenmemiş.</span>';
+      box.innerHTML = list.map(a => {
+        const label = [a.sicil_no, a.rank, a.full_name].filter(Boolean).join(' — ');
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-semibold">
+            <span>${escapeHtml(label)}</span>
+            <button type="button" onclick="removeAllowedStudent('${a.id}', '${escapeJs(a.sicil_no)}')" title="İzni Kaldır"
+              class="text-red-600 hover:text-red-800 ml-1 font-bold">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }).join('') || '<span class="text-slate-500">Henüz izinli sicil numarası eklenmemiş.</span>';
     }
 
     async function loadAdminTracking() {
@@ -2826,6 +3093,7 @@
 
     renderStudentBanner();
     updateTelegramStatusLabel();
+    syncAdLayoutControls();
     loadPublicAds();
     loadCategoriesAndCourses().then(async () => {
       await verifyStudentStillAllowed();
@@ -2833,4 +3101,4 @@
     });
   </script>
 </body>
-                </html>
+  </html>
